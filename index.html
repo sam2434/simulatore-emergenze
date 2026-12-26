@@ -67129,6 +67129,7 @@ window.INFRA={"P":{"VET":[[45.9534,9.38768,"Grigna Settentrionale"],[45.86209,9.
   function miglioraBozzaLocal(b){
     try{
       if(modo==="off" || !b || !b.tipoNome) return null;
+      if(b.narrativaVera) return null; // motore telefonate (26 dic 2026): il racconto è già naturale, niente cornice IA
       var tipo = tipoDi(b.tipoNome);
       if(!tipo) return null;
       var ctx = { tipoNome:b.tipoNome, desc:tipo.desc||b.desc||"", nPaz:(b.pazienti||[]).length, zona:tipo.zona||"misto", ente:b.ente||"112" };
@@ -68236,7 +68237,7 @@ window.COEUSIM = (() => {
     strada: ["«Siamo in strada, in mezzo alla carreggiata.»","«Sul marciapiede.»","«Alla fermata dell'autobus.»","«Nel parcheggio qui.»","«Alla rotonda.»","«All'incrocio col semaforo.»","«In una laterale, il nome non lo so...»","«Sulla principale, ci vedete da lontano.»","«Nel parcheggio sotterraneo.»","«Sul ciglio della strada.»","«Poco dopo l'uscita del paese.»"],
     natura: ["«Sul sentiero, nel bosco.»","«In un prato fuori dal paese.»","«Lungo la mulattiera.»","«Al parco, vicino ai giochi.»","«Dietro le case, nel prato.»","«Nel bosco, non so spiegarvi il punto...»","«Vicino al torrente.»","«Sul percorso vita.»"],
     lago: ["«Sulla riva.»","«Al lido.»","«Sul lungolago.»","«Vicino all'imbarcadero.»","«Al pontile.»","«In spiaggia.»","«Vicino al porticciolo.»"],
-    misto: ["«Qui sul posto.»","«Non si può sbagliare, si vede dalla strada.»","«Davanti al supermercato.»","«All'ingresso della stazione.»","«In piazza.»","«Vicino alla chiesa.»","«Il punto esatto non lo so spiegare, ma ci trovate.»"],
+    misto: ["«Qui sul posto.»","«Non si può sbagliare, si vede dalla strada.»","«Davanti al supermercato.»","«All'ingresso della stazione.»","«In piazza.»","«Vicino alla chiesa.»","«Il punto esatto non lo so spiegare, ma ci trovate.»","«Qui sul posto, ci vedete subito.»"],
   };
   // chiusure urgenti SOLO se il gancio era calmo (mai due suppliche di fila)
   const DIAL_CHIUSURE_CALDE = [
@@ -68365,6 +68366,9 @@ window.COEUSIM = (() => {
     "«Carabinieri: abbiamo bisogno del sanitario qui subito.»",
     "«112: la pattuglia è già sul posto, mandate un'ambulanza.»",
     "«Qui 112, vi passo le coordinate: serve il 118.»",
+    "«Qui 112, centrale: c'è un'emergenza, mandate il sanitario.»",
+    "«112, siamo sul posto e serve un'ambulanza.»",
+    "«Carabinieri, vi inoltro la segnalazione: serve il 118 qui.»",
   ];
   const DIAL_113 = [
     "«Qui 113, polizia: mandate un'ambulanza, c'è una persona a terra.»",
@@ -68372,57 +68376,1421 @@ window.COEUSIM = (() => {
     "«Polizia: serve un equipaggio sanitario qui subito.»",
     "«113: teniamo la scena, mandate il sanitario.»",
     "«Qui 113, vi giro la posizione: serve un'ambulanza.»",
+    "«Polizia, serve un'ambulanza: abbiamo un ferito segnalato.»",
+    "«113, teniamo la posizione, mandate il sanitario.»",
+    "«Qui 113, pattuglia sul posto: ci serve un'ambulanza.»",
   ];
   const DIAL_115 = [
     "«Pronto, i pompieri? Serve aiuto, fate presto!»",
     "«115? Venite qui, è urgente!»",
     "«Pronto, chiamavo i vigili del fuoco!»",
     "«Vigili del fuoco? Vi dico dove siamo, sbrigatevi!»",
+    "«115, vigili del fuoco: serve una mano qui, fate presto!»",
+    "«Pronto 115? C'è un'emergenza, venite subito!»",
+    "«115, vi passo la segnalazione: serve soccorso qui.»",
   ];
- // veste la chiamata (il tipo vero resta nascosto)
- function vesteChiamata(tipo, ente){
-   let dialogo;
-   const fx = DIAL_FUORVIANTI[tipo.nome];
-   if(fx && Math.random()<0.4) dialogo = fx[rndi(0,fx.length-1)];
-   else {
-     // pesca tra dialogo base + 2 varianti + eventuali extra: ogni tipo ha 3-4 voci diverse
-     const pool = [((D().CHIAMATE||{})[tipo.nome] || "«Aiuto, venite subito!»")];
-     const vx = ((D().CHIAMATE_VAR||{})[tipo.nome])||[];
-     for(let i=0;i<vx.length;i++) pool.push(vx[i]);
-     const ex = DIAL_EXTRA[tipo.nome];
-     if(ex) for(let i=0;i<ex.length;i++) pool.push(ex[i]);
-     dialogo = pool[rndi(0,pool.length-1)];
-   }
-   const z = tipo.zona || "misto";
-   const parts = [];
-   const rAp = Math.random();
-    // flusso naturale stile 112: gancio (tono) → fatto → luogo → disponibilità.
-    // L'ente che ha passato la chiamata fa da gancio (112/113/115 coerenti).
-   const poolEnte = ente==="115" ? DIAL_115 : ente==="113" ? DIAL_113 : DIAL_112;
-    let urgente = false, hook = null;
-    if(rAp<0.15){ hook = poolEnte[rndi(0,poolEnte.length-1)]; urgente = true; }
-    else if(rAp<0.70){
-      const rT = Math.random();
-      if(rT<0.30){ hook = DIAL_PANICO[rndi(0,DIAL_PANICO.length-1)]; urgente = true; }
-      else if(rT<0.65){ hook = DIAL_PREOCCUPATO[rndi(0,DIAL_PREOCCUPATO.length-1)]; urgente = Math.random()<0.3; }
-      else hook = DIAL_CALMO[rndi(0,DIAL_CALMO.length-1)];
+  // =====================================================================
+  // TELEFONATE REALISTICHE (26 dic 2026): motore narrativo del chiamante.
+  // Il FATTO resta il nucleo del dialogo di data.js (stesso tipo, stessi
+  // pazienti, stessa probabilità di uscita): cambia solo come viene
+  // RACCONTATO. Variabili indipendenti a ogni chiamata:
+  //   voce (anziano, giovane, parente, testimone, presente, passante,
+  //   residente, paziente stesso, ente 112/113/115) × tono (panico,
+  //   agitato, preoccupato, calmo, preciso, confuso, minimizzante) ×
+  //   lunghezza (breve/normale/articolata) × ordine dei blocchi ×
+  //   imperfezioni (autocorrezioni, rumori/interruzioni, esitazioni).
+  // I frammenti già usati di recente non vengono ripescati (memoria
+  // anti-ripetizione per slot), così le aperture/chiusure non si ripetono.
+  // =====================================================================
+  let memFr = { aper:[], scena:[], chi:[], imp:[], voce:[] };
+  let memDialoghi = []; // ultime 50 firme narrative delle telefonate pubblicate
+  function memFrReset(){ memFr = { aper:[], scena:[], chi:[], imp:[], voce:[] }; memDialoghi = []; }
+  function frPick(slot, arr, win){
+    if(!arr || !arr.length) return null;
+    const mem = memFr[slot] || (memFr[slot] = []);
+    const w = win || 12;
+    let cand = arr[rndi(0, arr.length-1)];
+    let oldest = null, oldestIdx = 1e9;
+    for(let k=0; k<10; k++){
+      const s = arr[rndi(0, arr.length-1)];
+      cand = s;
+      const ix = mem.indexOf(s);
+      if(ix < 0) { oldest = null; break; }
+      if(ix < oldestIdx){ oldestIdx = ix; oldest = s; }
     }
-    if(hook) parts.push(hook);
-    // niente "Pronto" due volte: se c'è il gancio, il fatto parte diretto
-    if(hook){ const s = dialogo.replace(/^«\s*Pronto[,.!?…\s]*/, "«"); if(s.length>6) dialogo = s; }
-    parts.push(dialogo);
-    if(!tipo.qui && Math.random()<0.55){
-      const pool = DIAL_SCENA[z] || DIAL_SCENA.misto;
-      parts.push(pool[rndi(0,pool.length-1)]);
+    // tutto il pool è in memoria: ripesco il meno recente, mai a caso tra i recenti
+    if(oldest) cand = oldest;
+    mem.push(cand);
+    while(mem.length > w) mem.shift();
+    return cand;
+  }
+  function pickLibero(a){ return a[rndi(0, a.length-1)]; }
+  function primaMaiuscola(s){ s = String(s||"").trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function primaMinuscola(s){ s = String(s||""); return s ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
+  function conPunto(s){ s = String(s||"").trim(); return /[.!?…]$/.test(s) ? s : s + "."; }
+  function senzaCornice(s){ return String(s||"").trim().replace(/^«\s*/, "").replace(/\s*»$/, "").trim(); }
+  function primaFrase(s){ const m = String(s||"").match(/^[^.!?]+[.!?…]?/); return m ? m[0].trim() : String(s||""); }
+
+  const APER_TONO = {
+    panico: [
+      "«Oddio, oddio — venite, vi prego!»",
+      "«Fate presto, non so cosa fare!»",
+      "«Aiuto, venite subito, ve lo ripeto!»",
+      "«Presto, per favore, presto!»",
+      "«Oddio, c'è una cosa brutta qui, correte!»",
+      "«Mandate qualcuno, sbrigatevi!»",
+      "«Vi prego, vi prego, fate in fretta!»",
+      "«È successo adesso, venite subito!»"
+    ],
+    agitato: [
+      "«Scusate, sono agitato, provo a dirvi com'è:»",
+      "«Un attimo, un attimo, vi spiego:»",
+      "«Sono sconvolto, è successo qui adesso:»",
+      "«Aspetti, le dico subito cosa vedo:»",
+      "«Mi trema la voce, ma vi spiego:»",
+      "«Sono qui adesso, l'ho visto io:»",
+      "«Non riesco a stare calmo, guardi:»",
+      "«È appena successo, sotto i miei occhi:»"
+    ],
+    preoccupato: [
+      "«Mi scusi, ho bisogno che mandate qualcuno qui:»",
+      "«Salve, vi dico subito com'è la situazione:»",
+      "«C'è una persona che non sta bene, vi spiego:»",
+      "«La chiamo perché qui serve aiuto, guardi:»",
+      "«Buonasera, è successo qui adesso, senta:»",
+      "«Ho una persona davanti che non sta bene:»",
+      "«Vi disturbo per una cosa successa qui:»",
+      "«Senta, qua la situazione è brutta:»"
+    ],
+    calmo: [
+      "«Buonasera, vi segnalo una cosa successa qui.»",
+      "«Salve, vi spiego con calma cosa vedo.»",
+      "«Pronto, sono sul posto, vi racconto:»",
+      "«Vi chiamo da qui, le dico cosa è successo:»",
+      "«Buongiorno, sono qui e vi spiego tutto:»",
+      "«Salve, è successa una cosa qui, senta:»",
+      "«Sono sul posto, guardi com'è andata:»",
+      "«Vi segnalo una situazione da qui, ascoltate:»"
+    ],
+    preciso: [
+      "«Sono sul posto, vi spiego in ordine.»",
+      "«Le dico i fatti come li ho visti:»",
+      "«Resto qui, vi descrivo la scena:»",
+      "«L'ho visto io, le racconto tutto con calma:»",
+      "«Sono ancora qui, ecco com'è andata:»",
+      "«Vi do le informazioni una alla volta:»",
+      "«Mi trovo sul luogo, le spiego:»",
+      "«Ho visto tutto da vicino, senta:»"
+    ],
+    confuso: [
+      "«Non so bene come dirlo, è successo qui adesso:»",
+      "«Guardi, non capisco neanch'io, però:»",
+      "«Io ho visto una cosa strana, non so:»",
+      "«È successo, ma non ho capito bene come:»",
+      "«Non so spiegarle bene, è tutto confuso qui:»",
+      "«Aspetti che metto insieme le idee:»",
+      "«Boh, insomma, è successo questo:»",
+      "«Mi scusi se mi incarto, è che:»"
+    ],
+    minimizza: [
+      "«Forse esagero io, ma è meglio che veniate a vedere:»",
+      "«Non so se è il caso che chiami, però senta:»",
+      "«Sarà niente, però guardi:»",
+      "«Ve lo dico perché ormai sono preoccupato:»",
+      "«Può darsi che sia poco, ma insomma:»",
+      "«Non voglio allarmarla, però è successo questo:»",
+      "«Forse è una sciocchezza, ma meglio che guardiate:»",
+      "«Io minimizzo sempre, stavolta però:»"
+    ]
+  };
+  const IMP_AUTO = [
+    "no, aspetta, mi spiego meglio...",
+    "scusi, sono un po' incartato...",
+    "no — cioè, volevo dire...",
+    "un attimo che mi concentro...",
+    "scusi, mi sono spiegato male:"
+  ];
+  const IMP_RUMORE = [
+    "[si sentono voci in sottofondo]",
+    "scusi, mi sente? c'è un rumore fortissimo qui",
+    "[la linea gracchia un attimo]",
+    "un secondo — [commenti della gente in lontananza]",
+    "[in sottofondo qualcuno piange]"
+  ];
+  const VOCI_CHIAMANTE = [
+    { id:"anziano", peso:14, toni:["calmo","confuso","preoccupato","preciso"], fillerP:0.5,
+      filler:["Allora, senta...","Eh, guardi...","Un attimo, che le spiego per bene..."],
+      chiusure:["«Resto qui vicino, non mi sposto.»","«Vi aspetto qui, non vado via.»","«Se non mi trovate richiamate, sono qui.»","«Resto alla porta, vi faccio strada io.»"] },
+    { id:"giovane", peso:14, toni:["agitato","calmo","minimizza","preoccupato"], fillerP:0.35,
+      filler:["Allora, praticamente...","Cioè, in pratica...","Senta, è che..."],
+      chiusure:["«Io sono qui davanti, vi aspetto.»","«Resto qui, eh. Arrivate.»","«Sono ancora qui, ci vedete subito.»"] },
+    { id:"parente", peso:16, toni:["preoccupato","panico","calmo","confuso"], fillerP:0.25,
+      filler:["Senta, glielo dico subito...","Guardi..."],
+      chiusure:["«Non mi muovo da qui, resto accanto.»","«Vi aspetto qui, non vado via.»","«Resto qui vicino, non mi sposto.»"] },
+    { id:"testimone", peso:16, toni:["preciso","calmo","preoccupato","confuso"], fillerP:0.25,
+      filler:["Io ero lì per caso, guardi...","L'ho visto io, senta..."],
+      chiusure:["«Io resto finché arrivate, poi vado.»","«L'ho visto io, resto qui a dirvelo di persona.»","«Non li conosco, ero solo di passaggio io.»"] },
+    { id:"presente", peso:12, toni:["preciso","calmo","preoccupato"], fillerP:0.2,
+      filler:["Sono qui sul posto io, senta...","Le dico da qui..."],
+      chiusure:["«Resto sul posto, vi faccio strada io.»","«Sono qui, non mi muovo.»","«Vi aspetto qui sull'ingresso.»"] },
+    { id:"passante", peso:10, toni:["agitato","calmo","preoccupato"], fillerP:0.3,
+      filler:["Ero di passaggio, senta..."],
+      chiusure:["«Ero di passaggio ma resto qui finché arrivate.»","«Sono ancora qui per strada, mi vedete.»"] },
+    { id:"residente", peso:8, toni:["calmo","preoccupato","preciso"], fillerP:0.25,
+      filler:["Abito qui vicino, senta..."],
+      chiusure:["«Vi aspetto qui, sono del posto.»","«Resto qui fuori, vi faccio strada.»"] },
+    { id:"paziente", peso:6, toni:["calmo","agitato","minimizza","preoccupato"], fillerP:0.2,
+      filler:["Sono io che sto male, senta..."],
+      chiusure:["«Sono qui, vi aspetto.»","«Resto qui fermo finché arrivate.»"] }
+  ];
+  const CHIUSURE_ENTE = ["Vi aspettiamo sul posto, siamo ancora qui.","Restiamo qui finché arrivano i soccorsi.","Siamo sul posto e attendiamo il sanitario.","Coordinate confermate, restiamo in attesa."];
+  function haVerboFinito(s){
+    return /(^|[^a-zàèéìòù])(è|sono|siamo|sei|sta|stanno|stiamo|sto|vomitiamo|sentiamo|respiriamo|gridiamo|chiamiamo|guardiamo|aspettiamo|aiutiamo|vediamo|ha|hanno|ho|abbiamo|avete|va|vanno|venite|mandate|fate|corre|correte|respira|respirano|risponde|rispondono|muove|muovono|piange|piangono|urla|urlano|sanguina|sanguinano|perde|perdono|brucia|bruciano|fuma|fumano|viene|vengono|sento|sente|sentono|gira|girano|manca|mancano|riesce|riescono|alza|alzano|zoppica|zoppicano|continua|continuano|aiuto|serve|servono|chiamo|segnalo|vedo|vede|vedono|cade|cadono|scoppia|scoppiano|esplode|esplodono|urta|urtano|taglia|tagliano|investe|investono|blocca|bloccano|chiama|chiamano|richiamo|aspettate|guardate|attenzione|tira|tirano|fischia|fischiano|sibila|segue|seguono|cammina|camminano|dorme|dormono|tossisce|tossiscono|trema|tremano|suda|sudano|grida|gridano|vomita|vomitano|gonfia|gonfiano|prude|parla|parlano|salta|saltano|travolge|travolgono|colpisce|colpiscono|prende|prendono|finisce|finiscono|scappa|scappano|lamenta|lamentano|chiede|chiedono|dice|dicono|racconta|raccontano|pensa|pensano|diventa|diventano|resta|restano|restiamo|rimane|rimangono|riprende|riprendono|sembra|sembrano|devo|avrei|avrebbe|vorrei|vorrebbe|dovrei|potrei|dite|posso|c'è|ci sono|si tratta)($|[^a-zàèéìòù])/i.test(s || "");
+  }
+  // FIRMA DI CONTESTO DELL'EVENTO (26 dic 2026, coerenza semantica):
+  // un solo evento principale per telefonata. Luogo, ambiente, attività
+  // e persone ammesse vengono derivati da nome+descrizione del tipo e
+  // dal racconto del chiamante; voci, scene, contorni e chiusure sono
+  // poi filtrati da questa firma invece che dalla sola "zona" del tipo
+  // (che per molti tipi è "casa"/"misto" anche per negozi, laboratori e
+  // fabbriche: era la causa delle stanze a caso e dei macchinari fuori
+  // contesto). Nessuna probabilità di uscita cambia: cambia solo quali
+  // frammenti possono stare nella stessa telefonata.
+  function firmaEvento(tipo, nucleo){
+    const nome = (((tipo||{}).nome)||"").toLowerCase();
+    const desc = (((tipo||{}).desc)||"").toLowerCase();
+    const nuc = (nucleo||"").toLowerCase();
+    const nd = nome+" "+desc;
+    const all = nd+" "+nuc;
+    const zona = (tipo||{}).zona || "misto";
+    const luogoPreciso = /(in cucina|in bagno|nel bagno|il bagno|in camera da letto|in camera|nel letto|a letto|in giardino|in garage|sul balcone|in mansarda|in cortile|sul terrazzo|per strada|in strada|sull'autostrada|in tangenziale|in piazza|alla stazione|in stazione|sul treno|sui binari|davanti al|al supermercato|al minimarket|in negozio|in un negozio|in chiesa|al mercato|in discoteca|al ristorante|al fast food|in palestra|allo stadio|in piscina|al lido|in spiaggia|sulla riva|al lago|nel lago|in acqua|al largo|in mezzo al lago|nel bosco|sul sentiero|al parco|nel parco|del parco|\bparco\b|in montagna|in vetta|al rifugio|in alpeggio|al cinema|a teatro|a scuola|in ospedale|in fabbrica|in officina|in magazzino|in ufficio|in laboratorio|in lab\b|in cantiere|in segheria|in stalla|in campo|in vigna|alla fermata|al semaforo|alla rotonda|sul marciapiede|sul ponte|in galleria|in tunnel|a casa|in appartamento|sul pianerottolo|sulle scale|in parcheggio|nel parcheggio)/i.test(nuc);
+    const internoPubblico = /(fabbrica|officina|magazzino|ufficio|laboratorio|negozio|minimarket|supermercato|ristorante|fast food|pizzeria|scuola|asilo|ospedale|clinica|discoteca|cinema|teatro|palestra|stadio|stazione|chiesa|biblioteca|museo|università|banca|albergo)/.test(nd) || /(in fabbrica|in officina|in magazzino|in ufficio|in negozio|al minimarket|al supermercato|in laboratorio|a scuola|in ospedale|in palestra|allo stadio|al cinema|a teatro|in discoteca|al ristorante|al fast food|in stazione|sul treno)/.test(nuc);
+    const montagna = /(valanga|scialpin|pista da sci|sciatore|vetta|rifugio|alpeggio|escursionist|baita|ghiacciaio|crepaccio|bufera|tormenta|arrampicat|speleolog|dirupo|burrone|scarpata|montagna|mal di montagna|cima\b)/.test(all);
+    let ambiente = "generico";
+    if(internoPubblico) ambiente = "interno-pubblico";
+    else if(/(scontro|tamponamento|investimento|uscita di strada|incidente stradale)/.test(nd)) ambiente = "strada";
+    else if(montagna || zona === "natura") ambiente = "natura";
+    else if(zona === "lago" || /(lago|lido|riva del lago|spiaggia|pontile|barca|bagnante|piscina)/.test(nd)) ambiente = "lago";
+    else if(zona === "ferro") ambiente = "ferro";
+    else if(zona === "casa" || /in casa|in appartamento/.test(nd)) ambiente = "casa";
+    else if(zona === "strada") ambiente = "strada";
+    else if(zona === "infra") ambiente = "infra";
+    const lavoroIndustriale = /(fabbrica|cantiere|officina|magazzino|capannone|segheria|betoniera|muletto|transpallet|ponteggio|impalcatura|pressa|tornio|sega a nastro|autogru|\bgru\b|macchinario|nastro trasportatore|impastatrice|escavatore|benna|saldatrice|operaio|boscaiolo|muratore|falegname|elettricista|idraulico|magazziniere|panettiere|imbianchino|manovale|infortunio sul lavoro|mentre lavora|sul lavoro|impastatrice)/.test(all);
+    const lavoro = lavoroIndustriale || /(trattore|mietitrebbia|falciatrice|motosega|taglialegna|decespugliatore|tosaerba|tritacarne|affettatrice|contadino|agricoltore|vignaiolo|allevatore|cameriere|cuoco|commesso|corriere|postino|pescatore|bagnino|forestale|meccanico)/.test(all);
+    const ospedaliero = /(interospedalier|trasporto urgente|dimissione|trasferimento[^.]{0,30}ospedal|richiesta di trasporto|trasporto programmato)/.test(nd);
+    const mobile = /(corteo|processione|inseguimento|fuga a piedi)/.test(all);
+    const veicoloInMoto = /(tamponamento|scontro|investimento|urto|taglia|centrata|centrato|schiantato|uscita di strada|ribaltamento|investito)/.test(nd) && !/(sosta|parcheggiat|in sosta)/.test(all);
+    const oggettoCucina = /(tritacarne|minipimer|frullatore|affettatrice|coltello in cucina|pentola|padella|olio bollente|fornello|forno|friggitrice|grattugia|bollitore|pentolone|zuppiera|in cucina)/.test(all);
+    const oggettoBagno = /(doccia|vasca|water|in bagno)/.test(all);
+    const primaPersona = /(ho un dolore|ho male|mi gira|mi manca|mi sento|mi sono alzato|mi sono alzata|mi sono fatto male|mi sono tagliato|mi sono tagliata|mi sono caduto|mi sono caduta|mi sono scivolato|mi sono bloccato|mi sono sentito|mi sono sentita|mi fa male|mi duole|non riesco|ho la febbre|ho le vertigini|ho il cuore|sto per svenire|mi ha preso|mi ha colpito|mi ha investito|mi ha travolto|mi ha morso|mi ha punto|mi ha tagliato|mi ha ferito|mi è caduto addosso|mi è finito|mi è entrato|mi è andato dentro|non mi ha visto|non mi vedeva|sono caduto|sono caduta|sono scivolato|ho sbattuto|ho le dita|ho la mano|ho il braccio|perdo\b[^.]{0,25}sangue|mi sono incastrato|mi sono ustionato|mi sono ustionata|mi sono scottato|mi sono scottata)/i.test(nuc);
+    const primaPlurale = /(abbiamo gli stessi sintomi|stiamo male tutti|siamo stati male tutti|hanno gli stessi sintomi|abbiamo tutti|stanno male tutti)/i.test(nuc) || (/c'è qualcuno con noi/i.test(nuc) && /\b(abbiamo|siamo|stiamo)\b/i.test(nuc));
+    const veicoloFermo = /(nel fosso|fuori strada|in panne|in sosta|parcheggiat)/.test(nd);
+    const familiarePaziente = /(mio padre|mia madre|mio marito|mia moglie|mio figlio|mia figlia|mio fratello|mia sorella|mio nonno|mia nonna|mio bimbo|mia bimba|il mio bambino)/i.test(nuc);
+    const esternoAperto = ambiente === "strada" || ambiente === "natura" || ambiente === "lago" || ambiente === "ferro" || ambiente === "infra" || /(sagra|festa patronale|concerto all'aperto|mercatino in piazza)/.test(all);
+    return { ambiente: ambiente, luogoPreciso: luogoPreciso, internoPubblico: internoPubblico, montagna: montagna, lavoro: lavoro, lavoroIndustriale: lavoroIndustriale, ospedaliero: ospedaliero, mobile: mobile, veicoloInMoto: veicoloInMoto, veicoloFermo: veicoloFermo, oggettoCucina: oggettoCucina, oggettoBagno: oggettoBagno, primaPersona: primaPersona, primaPlurale: primaPlurale, familiarePaziente: familiarePaziente, esternoAperto: esternoAperto, zona: zona };
+  }
+  // Scena aggiunta solo se compatibile con la firma: se il racconto dice
+  // già un luogo preciso non aggiungo nulla; un oggetto da cucina sta in
+  // cucina, un corteo in movimento non sta alla fermata, una valanga non
+  // sta al parco giochi, un negozio/laboratorio/fabbrica non sta in una
+  // stanza di casa scelta a caso.
+  function scenaCoerente(tipo, nucleo){
+    const f = firmaEvento(tipo, nucleo);
+    if(f.luogoPreciso) return null;
+    const nuc = (nucleo||"").toLowerCase();
+    const ndAll = ((((tipo||{}).nome)||"") + " " + (((tipo||{}).desc)||"") + " " + nuc).toLowerCase();
+    let pool = null;
+    if(f.ambiente === "casa"){
+      if(f.oggettoCucina) pool = ["In cucina."];
+      else if(f.oggettoBagno) pool = ["In bagno."];
+      else if(/doglie|partorisce|parto in casa|travaglio/.test(ndAll)) pool = ["In camera da letto."];
+      else if(/scale|gradini|pianerottolo/.test(nuc)) pool = ["Sulle scale del palazzo."];
+      else if(/letto|dormiva|nel sonno|svegliata|svegliato/.test(nuc)) pool = ["In camera da letto."];
+      else {
+        pool = DIAL_SCENA.casa.slice();
+        // mobili/porte/specchi stanno dentro casa, non in garage o sul balcone
+        if(/(mobile|divano|letto|tavolo|sedia|armadio|porta|finestra|specchio|doccia|vasca|fornello|spigolo)/.test(ndAll))
+          pool = pool.filter(s => !/giardino|cortile|balcone|garage|mansarda/i.test(s));
+      }
+    } else if(f.ambiente === "strada"){
+      pool = DIAL_SCENA.strada.slice();
+      if(f.mobile || f.veicoloInMoto) pool = pool.filter(s => !/fermata|parcheggio/i.test(s));
+      if(f.veicoloFermo) pool = pool.filter(s => !/marciapiede|fermata|parcheggio/i.test(s));
+      if(f.mobile) pool = pool.filter(s => /principale|uscita del paese|ciglio/.test(s));
+    } else if(f.ambiente === "natura"){
+      pool = DIAL_SCENA.natura.slice();
+      if(f.montagna) pool = pool.filter(s => !/parco|giochi|dietro le case|prato fuori dal paese/i.test(s));
+      if(/(bosco|boscaiolo|fungaiolo|tagliando legna)/.test(ndAll)) pool = pool.filter(s => /bosco|sentiero|mulattiera|torrente/i.test(s));
+      if(!/parco/.test(ndAll)) pool = pool.filter(s => !/parco|giochi/i.test(s));
+    } else if(f.ambiente === "lago"){
+      pool = DIAL_SCENA.lago.slice();
+    } else {
+      pool = [DIAL_SCENA.misto[0], DIAL_SCENA.misto[6], DIAL_SCENA.misto[7]];
     }
-    // mai due suppliche di fila: dopo un gancio urgente solo disponibilità oneste
-    if(Math.random()<0.45){
-      if(urgente) parts.push(DIAL_CHIUSURE_DISP[rndi(0,DIAL_CHIUSURE_DISP.length-1)]);
-      else parts.push(Math.random()<0.4 ? DIAL_CHIUSURE_CALDE[rndi(0,DIAL_CHIUSURE_CALDE.length-1)] : DIAL_CHIUSURE_DISP[rndi(0,DIAL_CHIUSURE_DISP.length-1)]);
+    if(!pool || !pool.length) return null;
+    return senzaCornice(frPick("scena", pool, 10));
+  }
+  // ---------- ARCHITETTURA TELEFONATA (26 dic 2026, rifacimento) ----------
+  // A) EVENTO: modelloEvento(tipo, nucleo) descrive UN solo evento —
+  //    ambiente/luogo compatibili (firmaEvento), micro-luogo certo solo
+  //    se nome/descrizione/oggetto lo implicano, condizioni visibili
+  //    dichiarate da descrizione o racconto, persone del tipo.
+  // B) PROFILO: profiloDi(voce, firma) distingue testimone, familiare,
+  //    persona coinvolta, collega, responsabile, operatore di altro
+  //    servizio, passante. Il profilo decide COSA il chiamante può
+  //    sapere e aggiungere: un passante non descrive la clinica, un
+  //    ente inoltra, un collega conosce il macchinario ma non la
+  //    diagnosi. Nessuna informazione viene inventata per allungare.
+  // C) DIALOGO: si parte dal fatto raccontato, senza aperture-annuncio
+  //    ("vi spiego/vi racconto/vi descrivo...") e senza chiusure di
+  //    repertorio ("vi aspetto sul posto..."): il chiamante dice quello
+  //    che sa, nell'ordine in cui lo sa. Al massimo UN dettaglio in più
+  //    (elaborazioneEvento: segno visibile già presente in descrizione
+  //    ma assente dal racconto) e il micro-luogo certo integrato nella
+  //    frase del fatto. Le informazioni progressive stanno dentro il
+  //    racconto (frase dopo frase), non in blocchi intercambiabili.
+  function modelloEvento(tipo, nucleo){
+    const f = firmaEvento(tipo, nucleo);
+    const nd = (((tipo||{}).nome||"") + " " + ((tipo||{}).desc||"")).toLowerCase();
+    const nuc = (nucleo||"").toLowerCase();
+    let microLuogo = null;
+    if(f.oggettoCucina) microLuogo = "in cucina";
+    else if(f.oggettoBagno) microLuogo = "in bagno";
+    else if(/doglie|partorisce|travaglio/.test(nd) && f.ambiente === "casa") microLuogo = "in camera da letto";
+    else if(/bosco/.test(nd)) microLuogo = "nel bosco";
+    else if(/(riva|lido|spiaggia)/.test(nd) && f.ambiente === "lago") microLuogo = "sulla riva";
+    else if(/scale del palazzo|pianerottolo/.test(nd) && f.ambiente === "casa") microLuogo = "sulle scale";
+    return { firma: f, ambiente: f.ambiente, microLuogo: microLuogo, pz: (tipo && tipo.pz) || 0, desc: nd, nuc: nuc };
+  }
+  function profiloDi(voceId, firma){
+    if(voceId === "paziente") return "coinvolto";
+    // il ruolo narrativo lo decide anche il racconto: chi dice "mi ha
+    // preso la mano" è la persona coinvolta, chi dice "mio padre" è il familiare
+    if(firma.primaPersona && ["anziano","giovane","presente"].indexOf(voceId) >= 0) return "coinvolto";
+    if(firma.familiarePaziente && ["anziano","giovane"].indexOf(voceId) >= 0) return "familiare";
+    if(voceId === "parente") return "familiare";
+    if(voceId === "ente") return "operatore";
+    if(voceId === "passante") return "passante";
+    if(voceId === "presente") return firma.lavoroIndustriale ? "collega" : (firma.internoPubblico ? "responsabile" : "testimone");
+    return "testimone";
+  }
+  function elaborazioneEvento(tipo, nucleo, evento, profilo){
+    if(profilo === "passante" || profilo === "operatore") return null;
+    const nuc = (nucleo||"").toLowerCase();
+    const nd = evento.desc;
+    const cands = [];
+    if(/emorragia|sanguina abbondante|perde molto sangue/.test(nd) && !/sangue|sanguin/.test(nuc)) cands.push("Perde molto sangue.");
+    // mai contraddire il respiro già descritto nel racconto
+    if(/non respira/.test(nd) && !/respira/.test(nuc)) cands.push("Non respira.");
+    else if(/incosciente|non risponde/.test(nd) && !/non risponde|incosciente|svenuto|privo di sensi/.test(nuc)) cands.push("Non risponde.");
+    if(/incastrat/.test(nd) && !/incastrat/.test(nuc)) cands.push("È incastrato, non si libera da solo.");
+    if(/accasciato|rimasto a terra|a terra immobile/.test(nd) && !/a terra|per terra|accasciato/.test(nuc)) cands.push("È rimasto a terra.");
+    // segni visibili dichiarati in descrizione (mai inventati): pallore,
+    // seduto a terra, sudore. Restano per le domande se la telefonata
+    // iniziale non li ha già detti (controllo anche sul testo composto).
+    if(/pallid|sbiancat/.test(nd) && !/pallid|sbiancat/.test(nuc)) cands.push("È molto pallido.");
+    if(/sedut[oa].*(gradin|terra|panchina)|seduto sui gradini/.test(nd) && !/sedut/.test(nuc)) cands.push("Si è seduto, non ce la fa più.");
+    if(/suda[^.]{0,20}fradicio|madido di sudore/.test(nd) && !/suda/.test(nuc)) cands.push("È sudato fradicio.");
+    return cands.length ? cands[0] : null;
+  }
+  function inserisciMicroLuogo(coreTxt, evento, nucleo){
+    if(!evento.microLuogo || evento.firma.luogoPreciso) return coreTxt;
+    if((nucleo||"").toLowerCase().indexOf(evento.microLuogo) >= 0) return coreTxt;
+    const m = String(coreTxt).match(/^(.*[\wàèéìòù])\s*([.!?]+)$/);
+    if(!m) return coreTxt;
+    if(m[1].split(/[.!?]/).length > 1) return coreTxt; // più frasi: non innesto a metà racconto
+    return m[1].trim() + ", " + evento.microLuogo + m[2];
+  }
+  function firmaDialogo(esito, tipo){
+    return {
+      nucleoKey: String(esito.nucleo || "").toLowerCase().split(/[.!?]/)[0].trim().slice(0, 60),
+      aperturaKey: String(esito.dialogo || "").toLowerCase().replace(/[^a-zàèéìòù ]/g, " ").trim().split(/\s+/).filter(Boolean).slice(0, 3).join(" "),
+      voce: esito.voce || "", tono: esito.tono || "", profilo: esito.profilo || "",
+      tipoNome: (tipo && tipo.nome) || esito.tipoNome || ""
+    };
+  }
+  function pickVoce(tipo, evitaId, nucleo){
+    const nd = (((tipo||{}).nome||"") + " " + ((tipo||{}).desc||"")).toLowerCase();
+    const graveIncosciente = /arresto|coma|incosciente|svenuto|convulsiv|annegamento|soffocamento|epilett|non risponde/.test(nd);
+    const f = firmaEvento(tipo, nucleo);
+    const eligibili = VOCI_CHIAMANTE.filter(v=>{
+      if(v.id === evitaId) return false;
+      if(v.id === "paziente" && (!tipo || !(tipo.pz > 0) || graveIncosciente || !f.primaPersona)) return false;
+      // chi racconta in prima persona è il paziente stesso: mai un terzo
+      // estraneo ("mi ha preso la mano" non lo dice un testimone)
+      if(f.primaPersona && ["testimone","passante","parente","residente"].indexOf(v.id) >= 0) return false;
+      // "mio padre soffoca" lo dice un familiare, non un passante
+      if(f.familiarePaziente && (v.id === "passante" || v.id === "testimone")) return false;
+      // parla il gruppo coinvolto ("abbiamo gli stessi sintomi"): è uno di loro
+      if(f.primaPlurale && (v.id === "passante" || v.id === "residente")) return false;
+      // un infortunio in fabbrica/cantiere lo racconta chi ci lavora o è lì
+      if(f.lavoroIndustriale && ["parente","passante","residente"].indexOf(v.id) >= 0) return false;
+      // un trasporto ospedaliero lo chiede il personale, non un passante
+      if(f.ospedaliero && ["passante","testimone","parente","residente"].indexOf(v.id) >= 0) return false;
+      if(v.id === "parente" && tipo && !(tipo.pz > 0)) return false;
+      if(v.id === "residente" && ["natura","lago","ferro","infra","interno-pubblico"].indexOf(f.ambiente) >= 0) return false;
+      if(v.id === "passante" && (f.ambiente === "casa" || f.ambiente === "interno-pubblico")) return false;
+      return true;
+    });
+    const pool = eligibili.length ? eligibili : VOCI_CHIAMANTE.filter(v=>v.id === "presente");
+    let tot = 0; for(const v of pool) tot += v.peso;
+    let scelta = pool[0];
+    for(let k=0; k<10; k++){
+      let r = Math.random()*tot;
+      for(const v of pool){ r -= v.peso; if(r <= 0){ scelta = v; break; } }
+      if(memFr.voce.indexOf(scelta.id) < 0) break;
     }
-    dialogo = parts.join(" ");
-    return { dialogo, muta: false };
- }
+    memFr.voce.push(scelta.id);
+    while(memFr.voce.length > 3) memFr.voce.shift();
+    return scelta;
+  }
+  function pickTono(voce, tipo){
+    let toni = (voce.toni || ["calmo"]).slice();
+    const nd = (((tipo||{}).nome||"") + " " + ((tipo||{}).desc||"")).toLowerCase();
+    if(/incendio|arresto|esplosione|crollo|annegamento|soffocamento|emorragia|folgorazione/.test(nd))
+      toni = toni.filter(t => t !== "minimizza");
+    if(!toni.length) toni = ["preoccupato"];
+    return toni[rndi(0, toni.length-1)];
+  }
+  function imperfezione(voce, tono){
+    const r = Math.random();
+    const pAuto = (voce.id === "anziano" || tono === "confuso") ? 0.4 : (voce.id === "giovane" ? 0.3 : 0.18);
+    const pRum = (tono === "panico" || tono === "agitato") ? 0.3 : 0.12;
+    if(r < pAuto) return frPick("imp", IMP_AUTO, 8);
+    if(r < pAuto + pRum) return frPick("imp", IMP_RUMORE, 8);
+    return null;
+  }
+  function dettaglioContorno(tipo, firma){
+    const cands = [];
+    const nd = (((tipo||{}).nome||"") + " " + ((tipo||{}).desc||"")).toLowerCase();
+    const f = firma || firmaEvento(tipo, "");
+    const cond = (typeof meteo !== "undefined" && meteo && meteo.cond) || "";
+    // pioggia/buio/folla/acqua sul marciapiede sono dettagli da esterno:
+    // mai appesi a un evento in casa, in fabbrica o in un negozio
+    if(f.esternoAperto && /pioggia|temporale|nubifragio|grandine|rovesci/.test(cond)) cands.push("piove forte e si vede poco");
+    const ora = Math.floor(((typeof clockMin !== "undefined" ? clockMin : 720) % 1440) / 60);
+    if(f.esternoAperto && (ora >= 20 || ora < 6)) cands.push("è buio pesto in questo tratto");
+    if(/incendio|fuoco|fiamme|rogo/.test(nd)) cands.push("c'è odore di fumo in giro, si sente da qui");
+    if(/strada|tamponamento|scontro|investimento|autostrada|tangenziale/.test(nd) && f.ambiente === "strada") cands.push("traffico bloccato tutto attorno");
+    if(/allagamento|esondazione|allagat/.test(nd) && f.esternoAperto) cands.push("acqua anche sul marciapiede");
+    if(f.esternoAperto) cands.push("c'è gente ferma attorno che guarda");
+    return cands.length ? cands[rndi(0, cands.length-1)] : null;
+  }
+  // Professioni e luoghi di lavoro devono stare insieme: un muratore
+  // non lavora al panificio, un panettiere non sta in cantiere. Se una
+  // variante del racconto incrocia professione e luogo incompatibili,
+  // preferisco le altre varianti dello stesso tipo (nessuna categoria
+  // eliminata, nessuna probabilità toccata).
+  const PROF_LUOGO_OK = {
+    muratore: /(cantiere|impalcatura|ponteggio|muratura|gettata|palazzo in costruzione)/,
+    panettiere: /(panificio|forno|pasticceria)/,
+    macellaio: /(macelleria|banco della carne)/,
+    cameriere: /(ristorante|sala|osteria|bar)/,
+    boscaiolo: /(bosco|segheria|taglio|legna)/,
+    contadino: /(campo|vigna|fattoria|stalla|terreno)/,
+    vignaiolo: /(vigna|cantina|vendemmia)/,
+    meccanico: /(officina)/,
+    falegname: /(falegnameria)/,
+    elettricista: /(cantiere|impianto|quadro elettrico|colonnina)/,
+    idraulico: /(bagno|cantiere|impianto|tubo)/,
+    magazziniere: /(magazzino)/,
+    imbianchino: /(cantiere|appartamento|palazzo|scuola)/,
+    allevatore: /(stalla|alpeggio|fattoria)/,
+    pescatore: /(lago|barca|fiume)/,
+    bagnino: /(piscina|lido|spiaggia)/,
+    cuoco: /(cucina|ristorante|catering)/,
+    commesso: /(negozio|minimarket|supermercato)/,
+    operaio: /(fabbrica|cantiere|officina|magazzino|capannone)/,
+  };
+  const LUOGHI_LAVORO_TXT = /(panificio|macelleria|ristorante|osteria|fabbrica|cantiere|officina|magazzino|segheria|negozio|minimarket|supermercato|falegnameria|pasticceria)/;
+  function mismatchProfessione(tipo, testo){
+    const all = ((((tipo||{}).nome)||"") + " " + (((tipo||{}).desc)||"") + " " + (testo||"")).toLowerCase();
+    if(!LUOGHI_LAVORO_TXT.test(all)) return false;
+    for(const prof in PROF_LUOGO_OK){
+      if(all.indexOf(prof) >= 0 && !PROF_LUOGO_OK[prof].test(all)) return true;
+    }
+    return false;
+  }
+  // Nucleo dei fatti: dialogo di data.js ripulito dagli incipit standard
+  // ("Pronto, c'è una persona che sta male:" ecc.) e dall'osso templato
+  // ("una persona si è sentita male al..., <sintomo>"). I fatti restano.
+  function nucleoPulito(tipo){
+    function pulisceRaw(raw){
+      let s = senzaCornice(String(raw||""));
+      s = s.replace(/\s*\((dolore toracico|dispnea|crisi convulsiva)[^)]*\)/gi, "");
+      const i = s.indexOf(":");
+      if(i > 0 && i < 80 && s.slice(0, i).trim().split(/\s+/).length <= 7 && /pronto|salve|buongiorno|buonasera|chiamo|centrale|fate presto|serve un'?ambulanza/i.test(s.slice(0, i)))
+        s = s.slice(i+1).trim();
+      s = s.replace(/^(pronto|salve|buongiorno|buonasera)[,.!?…\s]+/i, "");
+      s = s.replace(/^una persona si è sentita male\b[^,;.]*,\s*/i, "");
+      s = s.replace(/^c'?è una persona che sta male[,.]?\s*/i, "");
+      s = s.replace(/^vi chiamo perché\s+/i, "");
+      s = s.replace(/^chiamo perché\s+/i, "");
+      // parentesi col nome del tipo in coda al racconto: è metadato, non parlato
+      s = s.replace(/\s*\(([^)]*)\)\s*$/, (mm, g) => (String(g||"").trim().toLowerCase() === String(tipo.nome||"").trim().toLowerCase()) ? "" : mm);
+      // nome del tipo dopo i due punti a metà frase ("...in casa: <tipo>, ..."): metadato da togliere, il resto della frase resta
+      const nomeEsc = String(tipo.nome || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if(nomeEsc) s = s.replace(new RegExp(":\\s*" + nomeEsc + "\\s*(?=[,.;!?]|$)", "i"), "");
+      // incipit d'ordine dei dati ("Per crisi convulsiva mandate subito: ..."): non è parlato
+      s = s.replace(/^per\b[^:]{0,60}:\s*/i, (mm) => /(mandate|subito|ambulanza|soccorso|aiuto)/i.test(mm) ? "" : mm);
+      // parola duplicata adiacente nei dati ("epistassi epistassi"): una sola, eccetto i raddoppi legittimi
+      s = s.replace(/\b([a-zàèéìòù]+)\s+\1\b/gi, (mm, w1) => (["piano","bene","male","forte","subito","veloce","adagio"].indexOf(String(w1).toLowerCase()) >= 0 ? mm : w1));
+      s = s.replace(/\s+/g, " ").trim();
+      return s;
+    }
+    // Un racconto-titolo ("Tamponamento!", "Furgone, centrata!") non
+    // spiega la dinamica: se esiste una variante in forma di frase la
+    // uso; se il tipo ha solo frammenti, sintetizzo il fatto dalla sua
+    // descrizione in forma di frase (stesso evento, detto per intero).
+    // Le probabilità del tipo non cambiano: cambia solo come il fatto
+    // viene raccontato.
+    function eTitolo(s){
+      if(!s) return true;
+      // giudico la prima frase: è quella che il giocatore legge per
+      // prima (e nelle telefonate brevi è l'unica mostrata)
+      const prima = String(s).split(/[.!?[…]/)[0];
+      if(/^è successo questo:/i.test(prima)) return !haVerboFinito(prima.replace(/^è successo questo:\s*/i, ""));
+      return !haVerboFinito(prima);
+    }
+    let s = "";
+    const fx = DIAL_FUORVIANTI[tipo.nome];
+    let poolRaw = [];
+    if(fx && Math.random() < 0.4) poolRaw = fx.slice();
+    else {
+      poolRaw = [((D().CHIAMATE||{})[tipo.nome] || "«Aiuto, venite subito!»")];
+      const vx = ((D().CHIAMATE_VAR||{})[tipo.nome]) || [];
+      for(let i=0; i<vx.length; i++) poolRaw.push(vx[i]);
+      const ex = DIAL_EXTRA[tipo.nome];
+      if(ex) for(let i=0; i<ex.length; i++) poolRaw.push(ex[i]);
+    }
+    const puliti = poolRaw.map(pulisceRaw).filter(Boolean);
+    const completiTutti = puliti.filter(x => !eTitolo(x));
+    const completi = completiTutti.filter(x => !mismatchProfessione(tipo, x));
+    // se ogni variante completa incrocia professione/luogo sbagliati,
+    // torno alle varianti complete qualsiasi (meglio di un titolo)
+    let scelti = completi.length ? completi : completiTutti;
+    // conteggio dichiarato coerente col tipo: una variante che dice
+    // "due ragazzi" per un tipo da 1 paziente cede il passo alle altre
+    if(scelti.length > 1 && tipo && tipo.pz > 0 && tipo.pz < 8){
+      const NUMP = { due:2, tre:3, quattro:4, cinque:5, sei:6 };
+      const okN = scelti.filter(x => {
+        const mm = String(x).toLowerCase().match(/\b(due|tre|quattro|cinque|sei)\s+(feriti|persone|ragazzi|giocatori|operai|coinvolti|uomini|donne|bambini|studenti|amici)\b/);
+        return !mm || NUMP[mm[1]] === tipo.pz;
+      });
+      if(okN.length) scelti = okN;
+    }
+    if(scelti.length) s = scelti[rndi(0, scelti.length-1)];
+    else {
+      const frasi = String(tipo.desc || "").split(/[.!?;]+/).map(x => x.trim()).filter(x => x && !/vvf|\+ 118|soccorso alpino|smontaggio/i.test(x));
+      s = frasi.find(x => haVerboFinito(x)) || frasi[0] || puliti[0] || "Aiuto, venite subito";
+      if(s && !/[.!?…]$/.test(s)) s = s + ".";
+    }
+    // nuclei telegrafici residui (frase nominale senza verbo): li
+    // inquadro in una frase completa, il frammento resta una descrizione
+    // gridata ma dentro un discorso compiuto
+    const mFr = s.match(/^([^.!?]{1,140})([.!?]+)([\s\S]*)$/);
+    if(mFr){
+      const parte = mFr[1].trim();
+      const parole = parte.split(/\s+/).filter(Boolean);
+      if(parole.length <= 12 && !haVerboFinito(parte) && !/^è successo questo:/i.test(parte) && !/^è successo una cosa:/i.test(parte) && !/^quello che è successo:/i.test(parte) && !/^la situazione è questa:/i.test(parte) && !/^(aiuto|presto|oddio|soccorso)/i.test(parte))
+        s = ["È successo questo: ", "È successo una cosa: ", "Quello che è successo: ", "La situazione è questa: "][rndi(0,3)] + primaMinuscola(parte) + mFr[2] + mFr[3];
+    }
+    return primaMaiuscola(s);
+  }
+  function pickOrdine(){
+    const tab = [["A","C","S","K",30],["C","A","S","K",18],["A","S","C","K",16],["S","A","C",12],["A","C","K",14],["C","S","A","K",10]];
+    let tot = 0; for(const e of tab) tot += e[4];
+    let r = Math.random()*tot;
+    for(const e of tab){ r -= e[4]; if(r <= 0) return e.slice(0, 4); }
+    return ["A","C","S","K"];
+  }
+  // ---------- DA EVENTO A TELEFONATA (26 dic 2026, rifacimento 2) ----------
+  // nucleoPulito() estrae il FATTO (dato interno: può essere un titolo di
+  // cronaca o la descrizione tecnica). Al giocatore NON va mostrato il
+  // fatto grezzo: parlaCitta() lo trasforma nel racconto di un cittadino,
+  // con ciò che il suo profilo può sapere. Le diagnosi che nessuno può
+  // osservare diventano segni osservabili ("non respira e non risponde",
+  // "perde molto sangue", "si è sentito male al petto"); i frammenti
+  // nominali diventano frasi parlate ("c'è stato un tamponamento...",
+  // "il meccanico è ferito", "ci sono due feriti"); le dinamiche da
+  // titolo al presente diventano azioni viste ("un uomo che sembra
+  // ubriaco ha saltato lo stop"). Le supposizioni già presenti nel
+  // racconto ("sarà...", "magari...") restano marcate come tali.
+  function sostituisciClinico(s){
+    let x = String(s||"");
+    const MAP = [
+      [/\bha avuto un arresto cardiaco\b/gi, "non respira e non risponde"],
+      [/\bun arresto cardiaco\b/gi, "un malore grave, non respira e non risponde"],
+      [/\barresto cardiaco\b/gi, "non respira e non risponde"],
+      [/\bRCP in corso\b/gi, "gli stanno facendo il massaggio cardiaco"],
+      [/\bha avuto un infarto\b/gi, "si è sentito male al petto"],
+      [/\binfarto in corso\b/gi, "un fortissimo malore al petto"],
+      [/\binfarto\b/gi, "malore al petto"],
+      [/\bictus in corso\b/gi, "un malore improvviso, parla strano"],
+      [/\bictus\b/gi, "malore improvviso, parla strano"],
+      [/\bemorragia interna\b/gi, "sta molto male"],
+      [/\bemorragia\b/gi, "perde molto sangue"],
+      [/\bpneumotorace\b/gi, "respira con grande fatica"],
+      [/\bedema polmonare\b/gi, "respira con grande fatica"],
+      [/\bembolia\b/gi, "sta molto male e respira male"],
+      [/\bin coma etilico\b/gi, "svenuto dall'alcol, non si sveglia"],
+      [/\bcoma etilico\b/gi, "svenuto dall'alcol, non si sveglia"],
+      [/\boverdose\b/gi, "è andato giù e non si sveglia"],
+      [/\buna crisi epilettica\b/gi, "una crisi, trema tutto"],
+      [/\bcrisi epilettica\b/gi, "crisi, trema tutto"],
+      [/\bepilessia\b/gi, "una crisi, trema tutto"],
+      [/\bshock anafilattico\b|\banafilassi\b/gi, "si è gonfiato tutto e respira male"],
+      [/\bperitonite\b/gi, "ha un male fortissimo alla pancia"],
+      [/\bsepsi in corso\b/gi, "febbre altissima e sta molto male"],
+    ];
+    for(const pr of MAP) x = x.replace(pr[0], pr[1]);
+    return x;
+  }
+  function articoloPer(parola){
+    const w = String(parola||"").toLowerCase();
+    if(!w) return "un";
+    // femminili in -zione/-gione/-tà: "una situazione", "un'imbarcazione"
+    if(/(zione|gione|tà|tù)$/.test(w)) return /^[aeiouàèéìòù]/.test(w) ? "un'" : "una";
+    if(/^(s[^aeiouàèéìòù]|gn|pn|ps)/.test(w)) return "uno";
+    if(/^[aeiouàèéìòù]/.test(w)) return /a$/.test(w) ? "un'" : "un";
+    if(/a$/.test(w) && !/ma$/.test(w)) return "una";
+    return "un";
+  }
+  const EVENTI_ART = { tamponamento:"un", scontro:"uno", incidente:"un", incendio:"un", rapina:"una", esplosione:"un'", investimento:"un", allagamento:"un", caduta:"una", intossicazione:"una", malore:"un", aggressione:"una", rissa:"una", inseguimento:"un", naufragio:"un", terremoto:"un", crollo:"un", furto:"un", sparo:"uno", svenimento:"uno", soffocamento:"un", annegamento:"un", ribaltamento:"un", tamponamenti:"un", frontale:"un", urto:"un", collisione:"una", rogo:"un", fuga:"una", inseguimenti:"un" };
+  const VERBI_PASSATO = { salta:"ha saltato", saltano:"hanno saltato", cade:"è caduto", cadono:"sono caduti", urta:"ha urtato", urtano:"hanno urtato", investe:"ha investito", investono:"hanno investito", travolge:"ha travolto", travolgono:"hanno travolto", colpisce:"ha colpito", colpiscono:"hanno colpito", prende:"ha preso", prendono:"hanno preso", scoppia:"è scoppiato", scoppiano:"sono scoppiati", blocca:"ha bloccato", bloccano:"hanno bloccato", finisce:"è finito", finiscono:"sono finiti", "si schianta":"si è schiantato", "si scontrano":"si sono scontrati", "va a sbattere":"è andato a sbattere", corre:"correva", scappa:"è scappato", scappano:"sono scappati", urla:"urla", piange:"piange", sibila:"sibila", fischia:"fischia", fischiano:"fischiano" };
+  function parlaClausola(clause, isFirst, profilo){
+    let c = String(clause||"").trim();
+    if(!c) return "";
+    const low = c.toLowerCase();
+    // particelle di discorso ("credo", "forse", "magari"): non sono frasi
+    if(/^(credo|forse|magari|insomma|dai|beh|eh|boh|allora)$/i.test(low)) return low;
+    // interiezioni imperative di discorso ("dite che devo fargli qualcosa?"): parlato, non sintagma
+    if(/^(dite|dimmi|guardi|guardate|senta|scusi)\b/i.test(c)) return isFirst ? c : primaMinuscola(c);
+    // persona+esito ("due feriti", "tre persone coinvolte")
+    const mNum = low.match(/^(una|uno|un|due|tre|quattro|cinque|sei|\d+)\s+(feriti|ferito|persone|ragazzi|operai|coinvolti|uomini|donne|bambini)$/);
+    if(mNum){
+      const n = mNum[1];
+      if((n === "una" || n === "uno" || n === "un" || n === "1") && /ferit/.test(mNum[2])) return "c'è un ferito";
+      return "ci sono " + low;
+    }
+    // numero a inizio clausola nominale ("due giocatori di boxe
+    // infortunati..."): esistenziale plurale, MAI articolo davanti al
+    // numero ("c'è un due giocatori..." era il bug grammaticale)
+    if(/^(due|tre|quattro|cinque|sei|sette|otto|\d+)\s+[a-zàèéìòù]/i.test(c) && !haVerboFinito(c))
+      return "ci sono " + low;
+    // soggetto pronominale a inizio frase ("uno zoppica", "l'altro ha
+    // la spalla", "entrambi sono..."): è già una frase, niente "c'è..."
+    if(/^entrambi\s+(investiti|feriti|caduti|coinvolti|bloccati|incastrati|ustionati|infortunati)\b/i.test(c))
+      return "sono " + low;
+    if(/^entrambi\s+(a terra|per terra|in strada|in terra)\b/i.test(c))
+      return "sono " + low;
+    if(/^(uno|un'altra|un altro|l'altro|l'altra|entrambi|tutti|tutte|noi|voi|lui|lei|loro)\b/i.test(c))
+      return primaMinuscola(c);
+    if(haVerboFinito(c)){
+      // stile titolo al presente: soggetto nominale + verbo presente,
+      // senza articolo né pronome ("Ubriaco salta lo stop")
+      const mNews = c.match(/^([A-Za-zÀ-ÿ']+(?:\s+[A-Za-zÀ-ÿ']+){0,2}?)\s+(salta|saltano|cade|cadono|urta|urtano|investe|investono|travolge|travolgono|colpisce|colpiscono|prende|prendono|scoppia|scoppiano|blocca|bloccano|finisce|finiscono|si schianta|si scontrano|va a sbattere|scappa|scappano|sibila|fischia|fischiano)\b([\s\S]*)$/i);
+      if(mNews && !/^(il|lo|la|l'|un|una|uno|ecco|qui|io|noi|ci|si|non|è)\b/i.test(mNews[1])){
+        let soggetto;
+        const subjLow = mNews[1].toLowerCase();
+        if(/^ubriaco\b/.test(subjLow)) soggetto = "un uomo che sembra ubriaco" + mNews[1].slice("ubriaco".length);
+        else if(/\s(che|chi)$/i.test(mNews[1].trim())){
+          const baseS = mNews[1].trim().replace(/\s+(che|chi)$/i, "");
+          const bw = baseS.split(/\s+/).pop();
+          const artB = articoloPer(baseS.split(/\s+/)[0]);
+          soggetto = (/i$/.test(bw) ? "i " + baseS : (artB === "un'" ? "un'" + baseS : artB + " " + baseS)) + " che";
+        }
+        else if(/i$/.test(mNews[1].trim().split(/\s+/).pop())) soggetto = "i " + mNews[1];
+        else {
+          const art = articoloPer(mNews[1].split(/\s+/)[0]);
+          soggetto = (art === "un'" ? "un'" + mNews[1] : art + " " + mNews[1]);
+          soggetto = primaMinuscola(soggetto);
+        }
+        const passato = VERBI_PASSATO[mNews[2].toLowerCase()] || mNews[2].toLowerCase();
+        let out = soggetto + " " + passato + (mNews[3] || "");
+        if((profilo === "testimone" || profilo === "passante")) out = "ho visto che " + out;
+        return out;
+      }
+      // fatto presente o passato già parlato: si tiene com'è (le
+      // supposizioni già marcate — "sarà", "magari", "credo" — restano
+      // tali); a un testimone/passante si attribuisce solo ciò che ha visto
+      if((profilo === "testimone" || profilo === "passante") && /\b(perché|per la |per il |a causa di)\b/i.test(c) && !/^(io|noi|ci|mi|ho|ecco)/i.test(c))
+        return "ho visto che " + primaMinuscola(c);
+      return isFirst ? c : primaMinuscola(c);
+    }
+    // nome di evento prima dell'esito: "frontale con due feriti" è un
+    // evento con esito dentro, non un soggetto + participio
+    const primoEv = low.split(/\s+/)[0];
+    if(EVENTI_ART[primoEv]){
+      const artEv = EVENTI_ART[primoEv];
+      const femEv = (artEv === "una" || artEv === "un'");
+      return "c'è stat" + (femEv ? "a" : "o") + " " + (artEv === "un'" ? "un'" + low : artEv + " " + low);
+    }
+    // esito con soggetto ("meccanico ferito", "persona investita"):
+    // mai se il soggetto finisce con preposizione o numero
+    const mEsito = c.match(/^(il|lo|la|un|una|uno|l')?\s*(.+?)\s+(ferito|ferita|feriti|ferite|investito|investita|investiti|infortunato|infortunata|infortunati|infortunate|caduto|caduta|caduti|bloccato|bloccata|incastrato|incastrata|coinvolto|coinvolta|coinvolti|ustionato|ustionata)$/i);
+    if(mEsito && mEsito[2].split(/\s+/).length <= 4 && !/^(un|una|uno|il|lo|la|l')$/i.test(mEsito[2].trim()) && !/(con|di|a|in|per|tra|su|da|del|della|due|tre|quattro|cinque|sei|\d+)$/i.test(mEsito[2].trim())){
+      const parte = String(mEsito[3] || "").toLowerCase();
+      const fem = /a$/.test(parte);
+      const plur = /(i|e)$/.test(parte) || /i$/.test(mEsito[2].trim());
+      if(/^entrambi\b/i.test(mEsito[2].trim()))
+        return "sono entrambi " + (plur ? parte : parte.replace(/o$/, "i").replace(/a$/, "e"));
+      const art = mEsito[1] ? mEsito[1].toLowerCase() : (fem ? "una" : "un");
+      let soggetto;
+      if(mEsito[1]) soggetto = (art === "un'" ? "un'" + mEsito[2] : art + " " + mEsito[2]);
+      else if(plur) soggetto = mEsito[2];
+      else soggetto = (fem ? "una " : "un ") + mEsito[2];
+      return primaMinuscola(soggetto) + " " + (plur ? "sono" : "è") + " " + parte;
+    }
+    // nome di evento ("tamponamento al carro funebre in corteo")
+    const primo = low.split(/\s+/)[0];
+    if(EVENTI_ART[primo]){
+      const art = EVENTI_ART[primo];
+      const fem = (art === "una" || art === "un'");
+      return "c'è stat" + (fem ? "a" : "o") + " " + (art === "un'" ? "un'" + low : art + " " + low);
+    }
+    // sintagma nominale generico ("sciame d'api all'asilo", "paziente incosciente")
+    // clausole locative o negate non sono sintagmi: restano com'è
+    // ("sotto la doccia un mal di testa...", "non parla più")
+    if(/^(sotto|in|su|da|di|tra|per|con|senza|oltre|mentre|quando|dietro|davanti|dopo|durante|non)\b/i.test(c)){
+      // gruppo in tre/quattro senza verbo ("in quattro in acqua fredda"): sono
+      if(/^in\s+(due|tre|quattro|cinque|sei)\b/i.test(c)) return "sono " + low;
+      // frammento locativo lungo senza verbo su strada ("in retromarcia
+      // tra le auto al parcheggio..."): diventa un evento detto, non
+      // resta un pezzo di titolo
+      if(isFirst && c.split(/\s+/).filter(Boolean).length >= 4 && /(auto|macchine|retromarcia|parcheggio|carreggiata|incrocio|rotonda|monopattino|scooter|bicicletta|noleggio|motociclist)/i.test(c))
+        return "c'è stato un incidente " + primaMinuscola(c);
+      return primaMinuscola(c);
+    }
+    // temporale a inizio clausola ("sabato sera, ..."): resta un
+    // avverbiale, non diventa "c'è un sabato sera"
+    if(/^(sabato|domenica|lunedì|martedì|mercoledì|giovedì|venerdì|mattina|sera|notte|pomeriggio|oggi|ieri|adesso|ora)\b/i.test(c)) return primaMinuscola(c);
+    // soggetto mancante dopo l'articolo ("un solo in baita"): è una
+    // persona sola, non "c'è un solo..."
+    if(/^un[ae]?\s+(solo|sola)\b/i.test(c)) return "è " + low.replace(/^un[ae]?\s+/i, "");
+    if(/^(solo|sola|soli|sole)\b/i.test(c)) return "è " + low;
+    // participio a inizio clausola senza soggetto ("atterrato sul
+    // piede altrui", "caduto dalle scale"): è una persona, verbo è
+    if(/^(atterrato|accasciato|accasciata|sdraiato|sdraiata|caduto|caduta|ferito|ferita|incastrato|incastrata|bloccato|bloccata)\b/i.test(c)) return "è " + low;
+    if(/^(un|una|uno|il|lo|la|l'|del|della|dei|delle)\b/i.test(c)) return "c'è " + primaMinuscola(c);
+    if(primo === "api" || primo === "fiamme") return "ci sono delle " + low;
+    if(/i$/.test(primo) && primo.length > 2 && !/io$/.test(primo)){
+      let prepPlur = "dei";
+      if(/[ae]i$/.test(primo)) prepPlur = "delle";
+      else if(/^[aeiouàèéìòù]|^s[^aeiouàèéìòù]|^(gn|ps)/i.test(primo)) prepPlur = "degli";
+      return "ci sono " + prepPlur + " " + low;
+    }
+    // nomi in -ista: l'articolo segue il participio ("un escursionista
+    // caduto" / "un'escursionista caduta"), mai un eliso sbagliato
+    if(/^[a-zàèéìòù']+ista\s+(caduto|ferito|bloccato|incastrato|investito|coinvolto|ustionato)\b/i.test(low)) return "c'è un " + low;
+    if(/^[a-zàèéìòù']+ista\s+(caduta|ferita|bloccata|incastrata|investita|coinvolta|ustionata)\b/i.test(low)) return "c'è un'" + low;
+    const art2 = articoloPer(primo);
+    return "c'è " + (art2 === "un'" ? "un'" + low : art2 + " " + low);
+  }
+  function parlaFrase(fr, profilo){
+    let t = String(fr||"").trim();
+    if(!t) return "";
+    if(/\.\.\./.test(t)) return t; // già parlato spezzato: non lo ricompongo
+    const mPunct = t.match(/^(.*?)([.!?]+)$/);
+    const punct = mPunct ? mPunct[2] : ".";
+    const core = (mPunct ? mPunct[1] : t).trim();
+    if(!core) return "";
+    const clausole = core.split(/\s*[,;]\s*/).filter(Boolean);
+    if(clausole.length === 1){
+      const out = parlaClausola(clausole[0], true, profilo);
+      return primaMaiuscola(out) + punct;
+    }
+    const pezzi = clausole.map((cl, i) => parlaClausola(cl, i === 0, profilo)).filter(Boolean);
+    return primaMaiuscola(pezzi.join(", ")) + punct;
+  }
+  function parlaCitta(tipo, nucleo, evento, profilo, tono){
+    let s = sostituisciClinico(nucleo);
+    const frasi = s.match(/[^.!?]+(?:[.!?]+|$)/g) || [s];
+    const out = frasi.map(fr => {
+      let t = String(fr||"").trim();
+      // la cornice-titolo è materiale interno: la tolgo prima di parlare
+      t = t.replace(/^(è successo questo|è successo una cosa|quello che è successo|la situazione è questa):\s*/i, "");
+      return parlaFrase(t, profilo);
+    }).filter(Boolean).join(" ");
+    return primaMaiuscola(out.trim() || String(nucleo||"").trim());
+  }
+  // ---------- INFORMAZIONI PROGRESSIVE (26 dic 2026) ----------
+  // La prima comunicazione non è un titolo: dice dove si trova chi
+  // chiama, chi ha vicino (se familiare) e solo ciò che si vede.
+  // Causa, diagnosi e conteggi che il profilo non può conoscere
+  // restano fuori dalla chiamata iniziale ed emergono con le
+  // domande dell'operatore (sconosciute in componiTelefonata).
+  function familiareDaTesto(tipo, nucleoRaw){
+    const txt = (((tipo||{}).nome||"") + " " + (nucleoRaw||"")).toLowerCase();
+    const MAPF = [["nonno","mio nonno"],["nonna","mia nonna"],["padre","mio padre"],["madre","mia madre"],["marito","mio marito"],["moglie","mia moglie"],["figlio","mio figlio"],["figlia","mia figlia"],["fratello","mio fratello"],["sorella","mia sorella"],["bimbo","mio figlio"],["bambino","mio figlio"]];
+    for(const pr of MAPF){ if(new RegExp("\\b" + pr[0] + "\\b").test(txt)) return pr[1]; }
+    return null;
+  }
+  function rendiProgressiva(coreTxt, tipo, evento, profilo){
+    const f = evento.firma;
+    const frasiAll = String(coreTxt||"").match(/[^.!?]+(?:[.!?]+|$)/g) || [];
+    if(!frasiAll.length || frasiAll.length > 3) return coreTxt;
+    const primaRaw = frasiAll[0].trim();
+    const prima = primaRaw.replace(/[.!?]+$/, "").trim();
+    const parole = prima.split(/\s+/).filter(Boolean);
+    if(parole.length > 9) return coreTxt;
+    const low = prima.toLowerCase();
+    if(!/sta male|sta bruciando|ha preso fuoco|non si muove|c'è un ferito|uno sta male/.test(low)) return coreTxt;
+    if(profilo === "coinvolto" || profilo === "operatore") return coreTxt;
+    const resto = frasiAll.slice(1).join(" ").trim();
+    const nd = evento.desc;
+    const mLoc = prima.match(/\s((?:alla|allo|al|in|sul|sulla|nel|nella|sulle|per strada)\b[^,;:]*)$/i);
+    const locFinale = mLoc ? mLoc[1].trim() : null;
+    const senzaLoc = locFinale ? prima.slice(0, prima.length - locFinale.length).trim() : prima;
+    const luogoAmbiente = evento.microLuogo || (f.montagna ? "in montagna" : f.ambiente === "casa" ? "a casa" : f.ambiente === "strada" ? "per strada" : f.ambiente === "lago" ? "sulla riva" : null);
+    // segni visibili presenti in descrizione ma assenti dalla frase:
+    const segni = [];
+    if(/accasciat/.test(nd) && !/accasciat/.test(low)) segni.push("È accasciato per terra.");
+    else if(/sedut/.test(nd) && !/sedut/.test(low)) segni.push("Si è seduto per terra.");
+    if(/pallid|sbiancat/.test(nd) && !/pallid|sbiancat/.test(low)) segni.push("È molto pallido.");
+    const eMale = /sta male/.test(low);
+    // familiare: dove siamo, con chi, cosa fa adesso (mai la causa)
+    if(eMale && profilo === "familiare"){
+      const persona = familiareDaTesto(tipo, prima) || "un mio familiare";
+      let sent1 = "Sono " + (f.montagna ? "in montagna" : (luogoAmbiente || locFinale || "qui")) + " con " + persona + ".";
+      if(f.montagna && locFinale) sent1 += " Siamo arrivati " + locFinale + ".";
+      else if(locFinale && !luogoAmbiente) sent1 = "Sono " + locFinale + " con " + persona + ".";
+      const corpo = senzaLoc.replace(/^(il|lo|la|un|una|uno|l')\s+(mio|mia)?\s*[a-zàèéìòù']+\s+/i, "");
+      let sent2;
+      if(f.montagna){
+        const pezzi = [];
+        if(/sedut/.test(nd) && !/sedut/.test(corpo.toLowerCase())) pezzi.push("si è seduto");
+        if(/sedut|accasciat|sfinito|fermato/.test(nd)) pezzi.push("dice che non riesce più a continuare");
+        sent2 = pezzi.length ? "Ma adesso " + pezzi.join(" e ") + "." : "Ma adesso " + primaMinuscola(corpo) + ".";
+      } else sent2 = primaMaiuscola(corpo) + ".";
+      const segOk = segni.filter(s => !/sedut/.test(s.toLowerCase()) || !/si è seduto/.test(sent2));
+      return (sent1 + " " + sent2 + (segOk.length ? " " + segOk.join(" ") : "") + (resto ? " " + resto : "")).trim();
+    }
+    // incendio di un luogo: dove sono davanti a cosa + cosa sta bruciando
+    if(/sta bruciando|ha preso fuoco/.test(low)){
+      const mSogg = prima.match(/^(il|lo|la|l')\s+([a-zàèéìòù']+)/i);
+      if(!mSogg) return coreTxt;
+      const prep = (mSogg[1].toLowerCase() === "la" || mSogg[1].toLowerCase() === "l'") ? "alla" : "al";
+      let corpoF = prima.slice(mSogg[0].length).trim().replace(/^(del|della|dei|delle|di|nel|nella)\s+[a-zàèéìòù']+(?:\s+[a-zàèéìòù']+)?\s+(?=(sta|ha|brucia|fuma|prende))/i, "");
+      if(/^(bruciando|fumando)\b/i.test(corpoF)) corpoF = "sta " + corpoF;
+      return ("Sono qui davanti " + prep + " " + mSogg[2].toLowerCase() + ". " + primaMaiuscola(corpoF) + "." + (resto ? " " + resto : "")).trim();
+    }
+    // altri esiti brevi: ancoro chi parla al luogo già detto nella frase
+    const dove = locFinale || luogoAmbiente;
+    let sent1 = dove ? "Sono " + dove + "." : (/c'è un ferito/.test(low) ? "Sono qui sul posto." : "Sono qui.");
+    let corpoG;
+    if(/^uno\s+/i.test(senzaLoc)) corpoG = senzaLoc.replace(/^uno\s+/i, "");
+    else if(/^c'è\s+/i.test(senzaLoc)) corpoG = senzaLoc;
+    else if(/^(il|lo|la)\s+/i.test(senzaLoc)) corpoG = senzaLoc.replace(/^(il|lo|la)\s+/i, "");
+    else corpoG = senzaLoc;
+    if(!/^(c'è|ci sono)/i.test(corpoG) && /^(pilota|persona|uomo|donna|ragazzo|studente|escursionista|operaio)\b/i.test(corpoG)) corpoG = "c'è un " + primaMinuscola(corpoG);
+    return (sent1 + " " + primaMaiuscola(corpoG) + "." + (segni.length ? " " + segni.join(" ") : "") + (resto ? " " + resto : "")).trim();
+  }
+  // Composizione (architettura A→B→C): evento completo → profilo con
+  // ambito di conoscenza → dialogo che parte dal fatto. Nessun blocco
+  // intercambiabile: niente apertura di repertorio, niente scena
+  // staccata, niente chiusura preconfezionata, niente ordine casuale.
+  // Il tipo vero resta nascosto; nessun fatto viene aggiunto o tolto.
+  function componiTelefonata(tipo, ente, livello){
+    const nucleoRaw = nucleoPulito(tipo);
+    const evento = modelloEvento(tipo, nucleoRaw);
+    const firma = evento.firma;
+    const voce = pickVoce(tipo, null, nucleoRaw);
+    let tono = pickTono(voce, tipo);
+    const profilo = profiloDi(voce.id, firma);
+    // DA EVENTO A TELEFONATA: il nucleo è il fatto interno, il dialogo
+    // mostra solo il racconto che questo profilo può fare (osservabile,
+    // con supposizioni marcate). Da qui in poi "nucleo" = testo parlato.
+    let nucleo = parlaCitta(tipo, nucleoRaw, evento, profilo, tono);
+    // INFORMAZIONE PROGRESSIVA: il passante dice solo l'inizio di ciò
+    // che ha visto; il testimone non preciso non afferma cause né
+    // conteggi esatti dopo la prima unità. Le unità tolte non
+    // spariscono: sono le sconosciute per le domande dell'operatore.
+    // Unità = frasi, o clausole separate da virgola se è una frase sola
+    // (i nuclei parlati sono quasi sempre una frase con molte virgole).
+    const sconosciute = [];
+    if(!/…|\.\.\./.test(nucleo) && tono !== "preciso"){
+      const frS = nucleo.match(/[^.!?]+(?:[.!?]+|$)/g) || [nucleo];
+      const isCausaOConteggio = (fl) => {
+        const causa = /(a causa di|per colpa di|era ubriaco|ubriaco ha|colpo di sonno|perché)/.test(fl) && !/(sembra|pare|forse|magari|sarà|credo|ho visto che)/.test(fl);
+        const conteggio = /\b(due|tre|quattro|cinque|sei)\s+(feriti|coinvolti)\b/.test(fl);
+        return causa || conteggio;
+      };
+      if(frS.length > 1){
+        if(profilo === "passante"){
+          for(let i = 1; i < frS.length; i++) sconosciute.push(frS[i].trim());
+          nucleo = frS[0].trim();
+        } else if(profilo === "testimone"){
+          nucleo = frS.filter((fr, ix) => {
+            if(ix > 0 && isCausaOConteggio(fr.toLowerCase())){ sconosciute.push(fr.trim()); return false; }
+            return true;
+          }).join(" ").trim();
+        }
+      } else {
+        const punctN = (nucleo.trim().match(/([.!?]+)$/) || [".", "."])[1];
+        const coreN = nucleo.trim().replace(/[.!?]+$/, "");
+        const clausole = coreN.split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
+        if(clausole.length > 2){
+          if(profilo === "passante"){
+            for(let i = 2; i < clausole.length; i++) sconosciute.push(clausole[i] + ".");
+            nucleo = clausole.slice(0, 2).join(", ") + punctN;
+          } else if(profilo === "testimone"){
+            const tenuteC = clausole.filter((cl, ix) => {
+              if(ix > 0 && isCausaOConteggio(cl.toLowerCase())){ sconosciute.push(cl + "."); return false; }
+              return true;
+            });
+            nucleo = tenuteC.join(", ") + punctN;
+          }
+        } else if(clausole.length === 2 && profilo === "testimone"){
+          const tenuteC = clausole.filter((cl, ix) => {
+            if(ix > 0 && isCausaOConteggio(cl.toLowerCase())){ sconosciute.push(cl + "."); return false; }
+            return true;
+          });
+          nucleo = tenuteC.join(", ") + punctN;
+        }
+      }
+    }
+    const rL = Math.random();
+    const lunghezza = rL < 0.25 ? "breve" : (rL < 0.8 ? "normale" : "articolata");
+    // relay di un ente: solo se il racconto è riferibile da terzi (mai
+    // prima persona del paziente, mai suppliche da cittadino)
+    const relay = Math.random() < 0.12 && !firma.primaPersona && !/(vi prego|oddio|\baiuto\b|fate presto|fate qualcosa|correte!)/i.test(nucleo);
+    let voceId = voce.id;
+    // il fatto, detto subito: breve = prima frase; altrimenti tutto il racconto
+    let coreTxt = (lunghezza === "breve") ? primaFrase(nucleo) : nucleo;
+    coreTxt = conPunto(coreTxt);
+    // frase telegrafica -> comunicazione ancorata di chi parla (mai
+    // nel relay di un ente: lì parla il centralino, non il cittadino)
+    if(!(relay && profilo === "familiare")) coreTxt = conPunto(rendiProgressiva(coreTxt, tipo, evento, profilo));
+    // micro-luogo CERTO (dall'evento, non pescato): integrato nella frase
+    let luogoIntegrato = null;
+    if(livello < 2) {
+      const prima = coreTxt;
+      coreTxt = inserisciMicroLuogo(coreTxt, evento, nucleo);
+      if(coreTxt !== prima) luogoIntegrato = evento.microLuogo;
+    }
+    // informazione progressiva: al massimo un dettaglio dentro l'ambito
+    // del profilo, visibile sulla scena e assente dal racconto
+    if(livello < 1 && lunghezza !== "breve"){
+      const extra = elaborazioneEvento(tipo, nucleo + " " + coreTxt, evento, relay ? "operatore" : profilo);
+      if(extra && (lunghezza === "articolata" || tono === "preciso")) coreTxt = coreTxt + " " + extra;
+    }
+    // richiesta d'urgenza solo se manca e il tono è urgente: una frase
+    // sola, funzionale, mai a raffica insieme ad aperture/chiusure
+    if(!relay && livello < 2 && (tono === "panico" || tono === "agitato") && !/(fate presto|correte|venite|sbrigatevi|vi prego|aiuto)/i.test(coreTxt) && Math.random() < 0.7)
+      coreTxt = coreTxt + " Fate presto.";
+    let dialogo;
+    if(relay){
+      const poolEnte = ente === "115" ? DIAL_115 : ente === "113" ? DIAL_113 : DIAL_112;
+      const A = frPick("aper", poolEnte, 10);
+      voceId = "ente"; tono = "preciso";
+      dialogo = A + " " + coreTxt;
+      return { dialogo: dialogo.replace(/[«»]/g, ""), muta:false, voce: voceId, tono: tono, lunghezza: lunghezza, nucleo: nucleo, frammenti:[nucleo], scena: luogoIntegrato, profilo: "operatore", sconosciute: sconosciute };
+    }
+    dialogo = coreTxt;
+    // esitazione minima, solo per i toni confusi: una particella, non una frase di repertorio
+    if(livello < 1 && tono === "confuso" && Math.random() < 0.35) dialogo = "Eh... " + primaMinuscola(dialogo);
+    return { dialogo: dialogo.replace(/[«»]/g, ""), muta:false, voce: voceId, tono: tono, lunghezza: lunghezza, nucleo: nucleo, frammenti:[nucleo], scena: luogoIntegrato, profilo: profilo, sconosciute: sconosciute };
+  }
+
+  // ---------- CONTROLLO QUALITATIVO TELEFONATE (26 dic 2026) ----------
+  // Prima di mostrare una telefonata: 1) comprensibile? 2) la direbbe una
+  // persona reale (grammatica, niente frammenti incollati)? 3) informazioni
+  // coerenti tra loro? 4) luogo corretto (niente scena contraddittoria)?
+  // 5) racconto coerente con l'emergenza? Se non supera i controlli, la
+  // telefonata viene rigenerata con composizione più semplice (livello
+  // crescente: niente imperfezioni -> niente scena -> solo apertura+fatto).
+  function indoorNelNucleoCheck(nucleo){ return /(in cucina|in bagno|in camera|nel letto|in giardino|in garage|sul balcone)/i.test(nucleo || ""); }
+  // ---------- VALIDAZIONE TELEFONATE: tre controlli indipendenti ----------
+  // A) grammaticale: soggetto/verbo, concordanza, articoli, punteggiatura,
+  //    niente frammenti, parole mancanti o duplicate, niente titoli.
+  // B) coerenza narrativa: dinamica comprensibile, conosce solo cio che il
+  //    profilo puo sapere, niente contraddizioni ne ripetizioni di struttura.
+  // C) compatibilita evento-luogo: luogo detto compatibile col tipo e col
+  //    racconto (eccezioni motivate ammesse, es. cucina nel vagone ristorante).
+  // Se UNO solo dei tre controlli fallisce, vesteChiamata rigenera: una
+  // telefonata con problemi noti viene pubblicata solo se nessun tentativo
+  // pulito esiste per quel tipo (fallback col minor numero di problemi).
+  function contestoValidazione(tipo, esito){
+    const t = String(esito.dialogo || "");
+    return { t: t, tl: t.toLowerCase(), nucleo: String(esito.nucleo || "").toLowerCase(),
+      nd: (((tipo || {}).nome || "") + " " + ((tipo || {}).desc || "")).toLowerCase() };
+  }
+  function validaGrammatica(tipo, esito){
+    const ctx = contestoValidazione(tipo, esito);
+    const t = ctx.t, tl = ctx.tl, nucleo = ctx.nucleo, nd = ctx.nd;
+    const prob = [];
+    if(t.length < 12) prob.push("testo troppo corto");
+    if(t.length > 800) prob.push("testo troppo lungo");
+    if(/[«»]/.test(t)) prob.push("virgolette residue");
+    if(/Operatore:/.test(t)) prob.push("scambio operatore residuo");
+    if(/^[a-zàèéìòù]/.test(t)) prob.push("inizia in minuscolo");
+    if(/:\s*$/.test(t.trim())) prob.push("frase tronca in chiusura");
+    if(/  | \.| ,/.test(t)) prob.push("punteggiatura sporca");
+    // inizio frase in minuscolo dopo punto singolo (l'ellipsis "..." è
+    // una continuazione voluta dell'esitazione, quindi la salto)
+    const rxFrase = /([.!?])\s+([a-zàèéìòù])/g;
+    let m;
+    while((m = rxFrase.exec(t)) !== null){
+      if(m.index > 0 && t.charAt(m.index - 1) === ".") continue;
+      prob.push("frase che inizia in minuscolo");
+      break;
+    }
+    // mai due esitazioni cumulate (sembra un collage di frammenti)
+    if(/(eh, guardi|allora, senta|cioè, in pratica|un attimo, che le spiego|sono io che sto male)[\s\S]{0,40}(no — cioè|no, aspetta, mi spiego|scusi, sono un po' incartato)/i.test(t))
+      prob.push("esitazioni cumulate");
+    if(((t.match(/\[/g) || []).length) > 1) prob.push("troppe interruzioni sceniche");
+    const primaParteNucleo = (String(esito.nucleo || "").split(/[.!?]/)[0] || "").trim();
+    const paroleNucleo = primaParteNucleo.split(/\s+/).filter(Boolean);
+    if(paroleNucleo.length <= 12 && !haVerboFinito(primaParteNucleo) && !/^(è successo questo|è successo una cosa|quello che è successo|la situazione è questa):/i.test(primaParteNucleo))
+      prob.push("dinamica enunciata solo a parole chiave, senza spiegare cosa è successo");
+    // ---- TITOLI E CORNICI: costruzione linguistica ----
+    if(/^(è successo questo|è successo una cosa|quello che è successo|la situazione è questa):/i.test(t.trim()))
+      prob.push("telefonata ancora incorniciata come titolo di evento");
+    if(tipo && tipo.nome && String(tipo.nome).trim().split(/\s+/).length >= 4 && tl.indexOf(String(tipo.nome).toLowerCase()) >= 0 && !haVerboFinito((t.trim().split(/[.!?]/)[0] || "")))
+      prob.push("nome tecnico dell'evento ripetuto come titolo nella telefonata");
+    {
+      const prima = t.trim().split(/[.!?]/)[0] || "";
+      if(/^[A-ZÀ-Þ][a-zà-ÿ']+(?:\s+[a-zà-ÿ']+){0,2}\s+(salta|saltano|cade|cadono|urta|urtano|investe|investono|travolge|travolgono|colpisce|colpiscono|prende|prendono|scoppia|scoppiano|blocca|bloccano|sibila|fischia|fischiano)\b/.test(prima) && !/^(il|lo|la|un|una|uno|l'|ecco|c'è|è|sono|ho|mi|si|non)\b/i.test(prima))
+        prob.push("frase da titolo di cronaca invece di racconto");
+    }
+    // ---- INFORMAZIONI PROGRESSIVE: grammatica e ancoraggio ----
+    if(/\b(un|una|uno)\s+(due|tre|quattro|cinque|sei|sette|otto|\d+)\b/i.test(t)) prob.push("articolo davanti a un numero (c'è un due...)");
+    if(/\bc'è\s+(due|tre|quattro|cinque|sei|sette|otto|\d+)\b/i.test(t)) prob.push("c'è con numero plurale invece di ci sono");
+    if(/\bdei\s+[aeiouàèéìòù]/i.test(t)) prob.push("dei davanti a vocale invece di degli");
+    if(/\bun'\s*[a-zàèéìòù]+\s+(caduto|ferito|bloccato|incastrato|investito|morto)\b/i.test(t)) prob.push("eliso con participio maschile (un'escursionista caduto)");
+    if(/\bc'è\s+(uno|una|un|l'altro|entrambi)\s+(zoppica|stiamo|siamo|tossisce|vomita|mangia|beve)\b/i.test(t)) prob.push("soggetto pronominale trattato come nome dopo c'è");
+    if(/\bc'è un\s+(entrambi|solo|sola)\b/i.test(t)) prob.push("sostantivo mancante dopo c'è un (c'è un solo..., c'è un entrambi...)");
+    if(/\bci sono delle\s+(avrei|avrebbe|ho|sono|stiamo|siamo|sta|è|\w+iamo)\b/i.test(t)) prob.push("ci sono delle davanti a un verbo (ci sono delle avrei...)");
+    if(/\bun\s+\w+i\s+che\b/i.test(t)) prob.push("articolo singolare davanti a plurale con che (un vetri che...)");
+    if(/(^|[.!?]\s+)(Bruciando|Fumando|Cadendo|Scivolando|Tremando)\b/.test(t)) prob.push("frase-frammento al gerundio (Bruciando.)");
+    if(/(^|[,;]\s+)entrambi\s+(investiti|feriti|caduti|coinvolti|bloccati|incastrati)\b/i.test(t)) prob.push("frammento 'entrambi investiti' senza verbo");
+    if(/\bc'è un\s+(atterrato|accasciato|caduto|incastrato)\b/i.test(t)) prob.push("participio senza soggetto dopo c'è un");
+    if(/\bc'è un[ae]?\s+(sabato|domenica|lunedì|martedì|mercoledì|giovedì|venerdì|mattina|notte|pomeriggio)\b/i.test(t)) prob.push("temporale trattato da nome dopo c'è (c'è un sabato sera)");
+    if(/(^|[.!?]\s+)(Del|Della|Degli|Delle)\s+[a-zàèéìòù]+\s+(sta|ha|brucia|fuma)\b/.test(t)) prob.push("frase che inizia con complemento (Del ristorante sta bruciando)");
+    {
+      const primaT = (t.trim().split(/[.!?]/)[0] || "").trim();
+      const parolePrim = primaT.split(/\s+/).filter(Boolean);
+      if(parolePrim.length <= 8 && /(sta male|sta bruciando|ha preso fuoco|non si muove|c'è un ferito)/i.test(primaT) && !/\b(sono|siamo|ho visto|con mio|con mia)\b/i.test(primaT))
+        prob.push("prima frase telegrafica senza ancoraggio di chi parla");
+    }
+    // parole duplicate adiacenti, eccetto i raddoppi colloquiali legittimi
+    {
+      const WL = ["piano","bene","male","forte","subito","veloce","adagio"];
+      const rxDup = /\b([a-zàèéìòù]+)\s+\1\b/gi; let md;
+      while((md = rxDup.exec(tl)) !== null){
+        if(WL.indexOf(md[1]) < 0){ prob.push("parola duplicata adiacente (" + md[1] + " " + md[1] + ")"); break; }
+      }
+    }
+    // parole incollate: punteggiatura seguita da lettera senza spazio
+    if(/,[a-zàèéìòù]|[.!?][a-zàèéìòù]/.test(t)) prob.push("parole incollate senza spazio dopo la punteggiatura");
+    // articolo seguito da preposizione o verbo: manca il sostantivo
+    if(/\bc'è\s+(un|una|uno)\s+(senza|con|di|a|in|per|su|da)\b/i.test(t)) prob.push("articolo seguito da preposizione (c'è una senza...)");
+    if(/\bc'è\s+(una|uno)\s+(diventa|rimane|resta|sembra|pare|corre|trema|piange|urla|sanguina|respira|parla|dice|dicono|racconta|raccontano|pensa|chiede)\b/i.test(t)) prob.push("articolo seguito da verbo (c'è una diventa...)");
+    // frase intera senza verbo finito: soggetto e verbo devono esserci
+    {
+      const frasiV = t.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+      for(const frV of frasiV){
+        const coreV = frV.replace(/^(eh|112|113|115|qui\s+112|qui\s+113|carabinieri|polizia)[^:]*:\s*/i, "").trim();
+        if(coreV.split(/\s+/).filter(Boolean).length >= 3 && !haVerboFinito(coreV) && !/^(credo|forse|magari)/i.test(coreV)){ prob.push("frase senza verbo finito: " + coreV.slice(0, 60)); break; }
+      }
+    }
+    return prob;
+  }
+  function validaCoerenzaNarrativa(tipo, esito){
+    const ctx = contestoValidazione(tipo, esito);
+    const t = ctx.t, tl = ctx.tl, nucleo = ctx.nucleo, nd = ctx.nd;
+    const f = firmaEvento(tipo, esito.nucleo);
+    const prob = [];
+    // numero di persone dichiarato nel racconto vs numero del tipo
+    if(tipo && tipo.pz > 0 && tipo.pz < 8){
+      const mn = nucleo.match(/\b(due|tre|quattro|cinque)\s+(feriti|persone|ragazzi|operai|coinvolti|uomini|donne)\b/);
+      if(mn){
+        const nParole = { due:2, tre:3, quattro:4, cinque:5 };
+        if(nParole[mn[1]] !== tipo.pz) prob.push("numero di persone nel racconto incoerente col tipo");
+      }
+    }
+    // fumo/fiamme solo se l'emergenza li prevede
+    if(/odore di fumo|fumo in giro|si vedono le fiamme/.test(tl) && !/incendio|fuoco|fiamme|fumo|brucia|rogo/.test(nd + " " + nucleo))
+      prob.push("fumo non previsto dall'emergenza");
+    // voce "paziente" solo con racconto in prima persona su di sé
+    if(esito.voce === "paziente" && !/(ho un dolore|ho la mano|ho il braccio|ho le dita|ho le mani|ho male|ho sbattuto|mi gira|mi manca|mi sento|mi sono|mi fa male|mi duole|non riesco|perdo sangue|mi ha)/.test(nucleo))
+      prob.push("voce paziente incoerente col racconto");
+    // relay di un ente con supplica da cittadino in prima persona
+    if(esito.voce === "ente" && /^(vi prego|oddio|aiuto|presto!|fate presto)/i.test(String(esito.nucleo || "")))
+      prob.push("ente che inoltra con supplica da cittadino");
+    // ---- COERENZA SEMANTICA (firma dell'evento) ----
+    if(esito.voce === "ente" && (f.primaPersona || /non conosco i precedenti|non è un parente/.test(tl)))
+      prob.push("ente che inoltra con racconto in prima persona del paziente o chiusura da passante");
+    if(f.primaPersona && ["testimone","passante","parente","residente"].indexOf(esito.voce) >= 0)
+      prob.push("paziente che si racconta in prima persona ma voce di un terzo estraneo");
+    if(f.familiarePaziente && (esito.voce === "passante" || esito.voce === "testimone"))
+      prob.push("familiare del paziente raccontato da passante o testimone");
+    if(f.primaPlurale && (esito.voce === "passante" || esito.voce === "residente"))
+      prob.push("gruppo coinvolto che parla in prima persona affidato a un passante");
+    if(f.lavoroIndustriale && ["parente","passante","residente"].indexOf(esito.voce) >= 0)
+      prob.push("infortunio sul lavoro raccontato da voce incompatibile col luogo di lavoro");
+    if(f.ospedaliero && ["passante","testimone","parente","residente"].indexOf(esito.voce) >= 0)
+      prob.push("trasporto ospedaliero segnalato da voce incompatibile");
+    // ---- RIFACIMENTO: niente formule da generatore ----
+    // Il chiamante racconta il fatto: non annuncia che lo racconterà, non
+    // descrive se stesso come repertorio ("resto qui", "vi faccio strada")
+    // e non aggiunge comparse ("gente ferma attorno").
+    const VIETATE_FORMULE = [/le dico i fatti come li ho visti/i, /vi segnalo una situazione da qui/i, /vi descrivo la scena/i, /gente ferma attorno che guarda/i, /ci vedete subito/i, /vi aspetto sul posto, non mi muovo/i, /vi spiego con calma cosa vedo/i, /sono sul posto, vi racconto/i, /sono qui sul posto io/i, /le dico da qui/i, /resto qui a dirvelo di persona/i, /non mi muovo da qui/i, /resto qui vicino, non mi sposto/i, /vi aspetto qui, non vado via/i, /resto alla porta, vi faccio strada/i, /vi faccio strada io quando arrivate/i, /se avete altre domande sono qui/i, /altre non so dirvi, vi ho detto tutto/i];
+    for(const rx of VIETATE_FORMULE){ if(rx.test(t)){ prob.push("formula di repertorio vietata"); break; } }
+    if(/^(vi spiego|vi racconto|vi segnalo|le dico|sono sul posto|sono qui e|buonasera, vi spiego|salve, vi spiego|pronto, sono sul posto)/i.test(t.trim()))
+      prob.push("apertura-annuncio invece del fatto");
+    if(/\barresto cardiaco\b|\binfarto\b|\bictus\b|\bRCP\b|pneumotorace|emorragia interna|shock anafilattico|\bcoma etilico\b/i.test(t))
+      prob.push("diagnosi che il cittadino non può conoscere");
+    if((esito.profilo === "passante" || esito.profilo === "testimone") && /\bubriaco\b/i.test(t) && !/ubriaco/.test(nd) && !/(sembra|pare|forse|magari|credo)/i.test(t)) prob.push("ubriaco affermato senza cautela da testimone o passante");
+    // identità dello scenario: lo sport detto in telefonata deve essere
+    // quello del tipo (un calcio di cavallo non è una partita di calcio)
+    {
+      const SPORT = ["calcio","boxe","pugilato","rugby","basket","pallavolo","calcetto","tennis","padel","paddle","atletica","karate","judo","scherma","hockey"];
+      const nelTipo = new Set(), nelTesto = new Set();
+      for(const sp of SPORT){
+        const rxS = new RegExp("\\b" + sp + "\\b", "i");
+        if(rxS.test(nd)) nelTipo.add(sp === "pugilato" ? "boxe" : sp);
+        if(rxS.test(tl)) nelTesto.add(sp === "pugilato" ? "boxe" : sp);
+      }
+      if(/calcio di (cavallo|mucca|mulo)/i.test(nd)){ nelTipo.delete("calcio"); nelTesto.delete("calcio"); }
+      let altroSport = false;
+      nelTesto.forEach(sp => { if(!nelTipo.has(sp)) altroSport = true; });
+      if(altroSport) prob.push("sport diverso da quello dell'emergenza");
+    }
+    // memoria ultime 50 telefonate: lo stesso racconto non viene
+    // ripubblicato (nemmeno con voce diversa: il testo sarebbe identico).
+    // Le prime parole del FATTO possono assomigliarsi tra eventi diversi
+    // ("c'è una persona..."): non è una formula, è l'evento.
+    const sig = firmaDialogo(esito);
+    if(sig.nucleoKey && memDialoghi.some(mm => mm.nucleoKey === sig.nucleoKey))
+      prob.push("stesso racconto di una telefonata recente (memoria 50)");
+    // contraddizione sul respiro detto nella stessa telefonata
+    // ("non respira bene" = respira male, NON è una contraddizione)
+    {
+      const tlR = tl.replace(/non respira\s+(bene|male|piano|con fatica)/g, "respira male");
+      if(/non respira/.test(tlR) && /respira (piano|bene|normalmente|con fatica)/.test(tlR)) prob.push("contraddizione sul respiro (non respira / respira piano)");
+    }
+    // stessa frase ripetuta nella stessa telefonata
+    {
+      const frB = t.split(/[.!?]+/).map(s => s.trim()).filter(s => s.length > 12);
+      if(frB.some((s, ix) => frB.indexOf(s) !== ix)) prob.push("frase ripetuta nella stessa telefonata");
+    }
+    // stesso concetto ripetuto in clausole diverse della stessa frase
+    // ("sta male in casa, stiamo male tutti e due, siamo in casa"): la
+    // frase si ripete invece di aggiungere informazione
+    {
+      const clausoleB = t.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+      if(clausoleB.length >= 3){
+        const STOPB = ["siamo","sono","state","stanno","abbiamo","avete","hanno","siete","tutti","tutte","persone","cose","ditta"];
+        const conteggioParole = {};
+        const ripetute = [];
+        for(const cl of clausoleB){
+          const paroleCl = Array.from(new Set(cl.toLowerCase().replace(/[^a-zàèéìòù ]/g, " ").split(/\s+/).filter(w => w.length >= 4 && STOPB.indexOf(w) < 0)));
+          for(const w of paroleCl){ conteggioParole[w] = (conteggioParole[w] || 0) + 1; if(conteggioParole[w] >= 2 && ripetute.indexOf(w) < 0) ripetute.push(w); }
+        }
+        if(ripetute.length >= 2) prob.push("concetti ripetuti tra clausole (" + ripetute.join(", ") + ")");
+      }
+    }
+    // causa affermata dal passante, che ha visto da lontano
+    if(esito.profilo === "passante" && /\b(a causa di|per colpa di)\b/i.test(t) && !/(sembra|pare|forse|magari)/i.test(t)) prob.push("causa affermata dal passante");
+    // struttura di apertura distintiva gia usata nelle telefonate recenti
+    {
+      const keyA = (firmaDialogo(esito).aperturaKey || "");
+      const generica = /^(c è un|c è una|c è uno|c è stata|c è stato|c è successo|ci sono|sono in|sono alla|sono allo|sono al|eh\b|una persona|un uomo|una donna)/.test(keyA);
+      const ripAper = memDialoghi.slice(-8).filter(mm => mm.aperturaKey === keyA && mm.tipoNome && mm.tipoNome !== ((tipo || {}).nome || ""));
+      if(keyA && !generica && ripAper.length) prob.push("struttura di apertura ripetuta di recente");
+    }
+    return prob;
+  }
+  function validaLuogo(tipo, esito){
+    const ctx = contestoValidazione(tipo, esito);
+    const t = ctx.t, tl = ctx.tl, nucleo = ctx.nucleo, nd = ctx.nd;
+    const f = firmaEvento(tipo, esito.nucleo);
+    const prob = [];
+    // stanza detta nel racconto vs stanza della scena aggiunta
+    if(esito.scena){
+      const stanze = ["cucina","bagno","camera da letto","giardino","balcone","mansarda","garage"];
+      const nelNucleo = stanze.filter(s => nucleo.indexOf(s) >= 0);
+      const nellaScena = stanze.filter(s => String(esito.scena).toLowerCase().indexOf(s) >= 0);
+      if(nelNucleo.length && nellaScena.length && nelNucleo.join(",") !== nellaScena.join(",")) prob.push("luogo di casa contraddittorio");
+    }
+    if(esito.scena){
+      const sl = String(esito.scena).toLowerCase();
+      if(f.mobile && /fermata|parcheggio/.test(sl)) prob.push("scena statica per un evento in movimento");
+      if(f.veicoloInMoto && /parcheggio|fermata dell'autobus/.test(sl)) prob.push("scena statica per una dinamica di veicolo in movimento");
+      if(f.veicoloFermo && /marciapiede|fermata|parcheggio/.test(sl)) prob.push("veicolo fermo nel fosso o in panne collocato su marciapiede o parcheggio");
+      if(/bosco/.test(nd + " " + nucleo) && /parco|giochi/.test(sl)) prob.push("evento nel bosco collocato al parco giochi");
+      if(f.oggettoCucina && /camera da letto|camera|bagno|balcone|mansarda|garage|scale|letto|giardino/.test(sl)) prob.push("oggetto da cucina collocato in una stanza estranea");
+      if(f.montagna && /parco|giochi/.test(sl)) prob.push("evento di montagna collocato al parco giochi");
+      if((f.ambiente === "interno-pubblico" || f.ambiente === "casa") && /carreggiata|marciapiede|fermata|parcheggio|rotonda|incrocio|laterale|ciglio|sentiero|bosco|prato|torrente|riva|lido|spiaggia|pontile|lungolago|percorso vita/.test(sl)) prob.push("scena esterna per un evento interno");
+      if(f.luogoPreciso && /cucina|bagno|camera|letto|giardino|balcone|mansarda|garage|cortile|parco|bosco|sentiero|prato|torrente|riva|lido|spiaggia|pontile|fermata|parcheggio|rotonda|marciapiede|carreggiata|piazza|stazione/.test(sl)) prob.push("scena aggiunta nonostante il luogo fosse già detto nel racconto");
+    }
+    if(/gente ferma attorno/.test(tl) && !f.esternoAperto) prob.push("folla attorno in un ambiente chiuso");
+    if(/acqua anche sul marciapiede/.test(tl) && (f.ambiente === "casa" || f.ambiente === "interno-pubblico")) prob.push("acqua sul marciapiede per un evento interno");
+    if(/ancora qui per strada/.test(tl) && f.ambiente !== "strada") prob.push("chiusura con luogo estraneo all'evento");
+    if(/(eolica|fabbrica|cantiere|scuola|ospedale|cinema|teatro|discoteca|piscina|stazione|mercato|supermercato|ufficio|magazzino|palestra|stadio)/.test(nd) && esito.scena && /parco|marciapiede|giardino|prato|sentiero|bosco|fermata|parcheggio/.test(String(esito.scena).toLowerCase()))
+      prob.push("scena generica incoerente col luogo specifico del tipo");
+    if(indoorNelNucleoCheck(nucleo) && /per strada/.test(tl)) prob.push("luogo contraddittorio interno/strada");
+    if(indoorNelNucleoCheck(nucleo) && /gente (ferma attorno|che aiuta)/.test(tl)) prob.push("contorno di folla incoerente col luogo interno");
+    // concetto ripetuto: il micro-luogo integrato era già nel racconto
+    if(esito.scena && nucleo.indexOf(String(esito.scena).toLowerCase()) >= 0) prob.push("luogo ripetuto due volte nella stessa telefonata");
+    // coppie luogo/evento incompatibili dette nel testo (eccezioni motivate escluse)
+    {
+      const indNd = /(fabbrica|officina|cantiere|capannone|magazzino|segheria)/.test(nd);
+      if(indNd && /(in cucina|in bagno|in camera da letto|nel letto)/.test(tl) && !/(in cucina|in bagno|in casa|appartamento)/.test(nd)) prob.push("ambiente domestico in contesto di lavoro industriale");
+      if(/(treno|binari|convoglio|carrozza|passaggio a livello)/.test(tl) && !/(treno|ferrovia|binari|stazione|passaggio a livello|convoglio|vagone|carrozza|metro)/.test(nd)) prob.push("ferrovia detta senza ferrovia nel tipo");
+      if(/(carreggiata|autostrada|tangenziale)/.test(tl) && (f.ambiente === "casa" || f.ambiente === "interno-pubblico") && !/(strada|autostrada|tangenziale|carreggiata|tamponamento|scontro|investimento)/.test(nd)) prob.push("carreggiata detta per un evento interno");
+      if(/(stalla|fienile|fattoria|granaio)/.test(tl) && /rifugio|baita|malga/.test(nd) && !/(stalla|fattoria|fienile)/.test(nd)) prob.push("ambiente agricolo in un rifugio di montagna");
+      if(/(rifugio|malga)\b/.test(tl) && /(stalla|fattoria|fienile)/.test(nd) && !/(rifugio|malga|baita)/.test(nd)) prob.push("rifugio detto in un contesto agricolo");
+      if(/in cucina/.test(tl) && (f.lavoroIndustriale || f.ambiente === "strada" || f.ambiente === "natura" || f.ambiente === "lago" || f.ambiente === "ferro") && !/(cucina|ristorante|pizzeria|mensa|trattoria|albergo)/.test(nd)) prob.push("cucina senza contesto alimentare o domestico");
+    }
+    return prob;
+  }
+  function controlloQualitativo(tipo, esito){
+    const grammatica = validaGrammatica(tipo, esito);
+    const coerenza = validaCoerenzaNarrativa(tipo, esito);
+    const luogo = validaLuogo(tipo, esito);
+    const problemi = grammatica.concat(coerenza, luogo);
+    return { ok: problemi.length === 0, problemi: problemi, grammatica: grammatica, coerenza: coerenza, luogo: luogo };
+  }
+
+  // Pubblicazione con i tre controlli obbligatori: ogni tentativo viene
+  // validato da A (grammatica), B (coerenza) e C (luogo) in modo
+  // indipendente; se anche uno solo fallisce si rigenera con una nuova
+  // composizione (voce, variante e tono nuovi a ogni giro). I livelli
+  // alternano composizioni complete e piu semplici, cosi la varieta dei
+  // successi resta piena. Solo se nessun tentativo in 10 giri supera i
+  // tre controlli si pubblica il migliore (minor numero di problemi,
+  // con qualita che li elenca per categoria nel metadato).
+  function vesteChiamata(tipo, ente){
+    const piano = [0, 0, 1, 0, 1, 2, 0, 1, 2, 3];
+    let best = null, bestC = null, bestScore = 1e9;
+    for(let k = 0; k < piano.length; k++){
+      const esito = componiTelefonata(tipo, ente, piano[k]);
+      const c = controlloQualitativo(tipo, esito);
+      if(c.ok){
+        esito.qualita = { tentativi: k + 1, problemi: [], grammatica: [], coerenza: [], luogo: [] };
+        memDialoghi.push(firmaDialogo(esito, tipo)); while(memDialoghi.length > 50) memDialoghi.shift();
+        return esito;
+      }
+      const score = c.problemi.length * 10 + (c.grammatica ? c.grammatica.length * 5 : 0);
+      if(!best || score < bestScore){ best = esito; bestC = c; bestScore = score; }
+    }
+    if(best){
+      best.qualita = { tentativi: piano.length, problemi: bestC ? bestC.problemi : [], grammatica: bestC ? bestC.grammatica : [], coerenza: bestC ? bestC.coerenza : [], luogo: bestC ? bestC.luogo : [] };
+      memDialoghi.push(firmaDialogo(best, tipo)); while(memDialoghi.length > 50) memDialoghi.shift();
+    }
+    return best;
+  }
+
+  // ---------- DOMANDE DELL'OPERATORE (tutti i modi) ----------
+  // Risposte ancorate ai fatti noti della bozza: mai numeri di pazienti
+  // nascosti, mai sintomi inventati (se il nucleo non li dice, il
+  // chiamante ammette di non saperlo).
+  const DOMANDE_OPERATORE = [
+    { id:"luogo", t:"📍 Dove di preciso?" },
+    { id:"persone", t:"👥 Quante persone sono coinvolte?" },
+    { id:"cosa", t:"❓ Com'è successo?" },
+    { id:"pericoli", t:"⚠️ Pericoli o traffico in zona?" },
+    { id:"accesso", t:"🚶 Si arriva facilmente?" },
+    { id:"stato", t:"🧍 Com'è la persona adesso?" }
+  ];
+  function rispostaOperatore(call, qid){
+    const tipo = D().TIPI.find(x => x.nome === call.tipoNome) || {};
+    const zona = tipo.zona || "misto";
+    const nd = (((call.tipoNome||"") + " " + (call.desc||"") + " " + (call.nucleo||""))).toLowerCase();
+    const voce = (call.chiamante && call.chiamante.voce) || "";
+    const esita = (voce === "anziano") ? "Eh... " : "";
+    if(qid === "luogo"){
+      const scRaw = scenaCoerente(tipo, call.nucleo || "");
+      const sc = scRaw ? primaMinuscola(scRaw.replace(/^Siamo\s+/i, "")) : "qui sul posto";
+      return esita + "siamo " + sc + " — " + call.indirizzo + ", " + call.comune + " (" + call.prov + "). Se non ci trovate richiamate questo numero.";
+    }
+    if(qid === "persone"){
+      const noti = (call.pazienti || []).filter(x => x != null).length;
+      const incerti = call.pazIgnoti || call.pazDaVerificare;
+      if(noti === 0) return incerti ? "Io non vedo nessuno in particolare, ma non so se c'è qualcun altro coinvolto." : "No, non vedo persone coinvolte, sono solo io qui a chiamare.";
+      if(noti >= 4) return "Ce n'è parecchia di gente coinvolta, non li conto da qui" + (incerti ? ", forse anche altri." : ".");
+      const parola = noti === 1 ? "una persona" : (noti === 2 ? "due persone" : "tre persone");
+      return esita + "che vedo io, " + parola + (incerti ? " — ma se ce ne siano altri non lo so." : ".");
+    }
+    if(qid === "cosa"){
+      if(voce === "anziano" || voce === "confuso" || (call.chiamante && call.chiamante.tono === "confuso"))
+        return "Eh... è andata così come ve l'ho detto io, un pezzo forse non l'ho capito neanch'io.";
+      // informazioni tenute fuori dalla chiamata iniziale: emergono
+      // solo ora, quando l'operatore le chiede
+      const sc0 = (call.sconosciute || []).filter(x => x && x.trim())[0];
+      if(sc0) return esita + conPunto(primaMaiuscola(sc0.trim()));
+      if(voce === "giovane") return "In pratica è andata come vi ho detto, non ho visto altro.";
+      return "Ho visto solo quello che vi ho raccontato, altro non so.";
+    }
+    if(qid === "pericoli"){
+      const p = [];
+      if(/gas|metano|gpl|bombola/.test(nd)) p.push("c'è odore di gas");
+      if(/incendio|fiamme|fuoco|fumo/.test(nd)) p.push("c'è fumo e odore acre");
+      if(/cavi|traliccio|elettric|fotovoltaico|elettrodotto/.test(nd)) p.push("ci sono cavi elettrici vicini");
+      if(zona === "strada" || /strada|autostrada|tangenziale|carreggiata|traffico/.test(nd)) p.push("passano le macchine vicino, traffico fermo");
+      if(/allagat|esondat|acqua alta/.test(nd)) p.push("c'è acqua in strada");
+      if(/folla|stadio|scuola|mercato|concerto|discoteca|sagra/.test(nd)) p.push("c'è tanta gente attorno");
+      if(/pioggia|temporale|nubifragio|grandine/.test(((typeof meteo !== "undefined" && meteo && meteo.cond) || ""))) p.push("sta piovendo forte");
+      return esita + (p.length ? "sì: " + p.join(", ") + "." : "non vedo pericoli particolari, c'è solo gente attorno.");
+    }
+    if(qid === "accesso"){
+      if(zona === "natura") return "Eh, dovete lasciare i mezzi e proseguire a piedi per un tratto, vi guido io al telefono.";
+      if(zona === "lago") return "Si arriva dalla riva.";
+      if(zona === "ferro") return "Dovete passare dal passaggio a livello o dalla stazione, i binari sono lì accanto.";
+      if(zona === "strada") return "Sì, siamo sul ciglio della strada, ci vedete dai lampeggianti.";
+      return "Sì, si arriva senza problemi, vi aspettiamo qui.";
+    }
+    // stato: solo ciò che il nucleo già dice, altrimenti onesta incertezza
+    if(/non risponde|incosciente|immobile|non si muove|senza conoscenza/.test(nd))
+      return "È immobile e non risponde, respira piano... credo, non lo so bene.";
+    if(/respira male|fatica a respirare|manca l'aria|fiato|dispnea/.test(nd))
+      return "Respira con fatica, si sente che gli manca l'aria.";
+    if(/sangue|sanguina|emorragia/.test(nd))
+      return "Perde sangue, gli teniamo premuto dove si può.";
+    if(/incastrat|intrappolat/.test(nd))
+      return "È incastrato lì, si muove poco ma ci parla.";
+    if(/pallid|sbiancat/.test(nd))
+      return "È molto pallido" + (/sedut/.test(nd) ? ", si è seduto per terra" : "") + ".";
+    return "Non so dirvelo bene da qui: è lì vicino a noi, ma non mi sono avvicinato abbastanza.";
+  }
+  function domandeOperatoreHTML(call){
+    if(!call || call.seconda) return "";
+    const fatte = call.domandeFatte || {};
+    const restano = DOMANDE_OPERATORE.filter(q => {
+      if(fatte[q.id]) return false;
+      if(q.id === "stato" && call.vvf && !(call.pazienti || []).length) return false;
+      return true;
+    });
+    if(!restano.length) return "";
+    return '<div class="small" style="margin:4px 0">❓ Chiedi al chiamante:</div><div class="callBtns">' +
+      restano.map(q => '<button class="lstBtn small" onclick="COEUSIM.domanda(' + call.callId + ",'" + q.id + "')\">" + q.t + "</button>").join("") + "</div>";
+  }
+  function domandaOperatore(callId, qid){
+    const call = chiamate.find(c => c.callId === callId);
+    if(!call || !call.answered || call.seconda) return false;
+    if(!call.domandeFatte) call.domandeFatte = {};
+    if(call.domandeFatte[qid]) return false;
+    const q = DOMANDE_OPERATORE.find(x => x.id === qid);
+    if(!q) return false;
+    call.domandeFatte[qid] = true;
+    call.dialogo = (call.dialogo || "") + '<div class="small">❓ <b>' + q.t + "</b><br>💬 " + rispostaOperatore(call, qid) + "</div>";
+    renderCalls();
+    return true;
+  }
+
+  // ---------- SECONDA SEGNALAZIONE (stesso evento, altra voce) ----------
+  // Un secondo cittadino richiama per lo stesso incidente: precisa la
+  // posizione, aggiunge un dettaglio coerente col nucleo o conferma che
+  // la situazione è ferma. Non crea pazienti né un nuovo intervento:
+  // si acquisisce con un pulsante e la nota resta nella registrazione.
+  let secondeInAttesa = []; // {parentCallId, tra (minuti di gioco)}
+  function programmaSecondaSegnalazione(call, traMin){
+    if(!call || call.seconda) return false;
+    if(secondeInAttesa.some(p => p.parentCallId === call.callId)) return true;
+    if(!traMin && Math.random() >= 0.14) return false;
+    secondeInAttesa.push({ parentCallId: call.callId, tra: traMin || rnd(2, 7) });
+    return true;
+  }
+  function elaboraSeconde(dtMin){
+    if(!secondeInAttesa.length) return;
+    for(const p of secondeInAttesa) p.tra -= dtMin;
+    for(let i = secondeInAttesa.length - 1; i >= 0; i--){
+      const p = secondeInAttesa[i];
+      if(p.tra > 0) continue;
+      const parentCall = chiamate.find(c => c.callId === p.parentCallId);
+      const parentIv = interventi.find(iv => iv.callId === p.parentCallId);
+      const parent = parentCall || parentIv;
+      if(!parent){ secondeInAttesa.splice(i, 1); continue; }
+      if(chiamate.length >= 6){ p.tra = 2; continue; }
+      secondeInAttesa.splice(i, 1);
+      creaSecondaSegnalazione(parent);
+    }
+  }
+  function testoSecondaSegnalazione(parent, tipo){
+    const voce = pickVoce(tipo, parent.chiamante && parent.chiamante.voce, parent.nucleo || "");
+    const nd = (((tipo.nome||"") + " " + (tipo.desc||"") + " " + (parent.nucleo||""))).toLowerCase();
+    const zona = tipo.zona || "misto";
+    let dettaglio = null;
+    if(/incastrat|intrappolat/.test(nd)) dettaglio = pickLibero(["è ancora incastrato lì, non lo tiriamo fuori noi", "siamo ancora bloccati dove si trovava, non si muove da lì"]);
+    else if(/sangue|sanguina/.test(nd)) dettaglio = "perde ancora sangue, gli teniamo premuto con un panno";
+    else if(/fumo|fiamme|incendio|fuoco|rogo/.test(nd)) dettaglio = "il fumo si sta facendo più denso, sento anche più caldo qui";
+    else if(/respira|fiato|dispnea|asma/.test(nd)) dettaglio = "respira sempre male, fa fatica anche a parlare";
+    else if(/acqua|allagat|esondat/.test(nd)) dettaglio = "l'acqua non sta scendendo, anzi sale ancora un po'";
+    else if(/a terra|cadut|per terra|non si alza/.test(nd)) dettaglio = "è ancora per terra, non abbiamo provato a spostarlo";
+    else dettaglio = "la situazione è ferma come prima, siamo ancora qui";
+    const opener = frPick("aper", [
+      "«Scusi, richiamo per la cosa di prima:»",
+      "«Senta, sono ancora sul posto e le aggiungo una cosa:»",
+      "«Mi scusi, prima non le ho detto una cosa:»",
+      "«Senta, richiamo io, sono qui accanto:»",
+      "«Le richiamo un attimo per precisare:»"
+    ], 10);
+    const kind = rndi(0, 2);
+    let corpo;
+    if(kind === 0){
+      const f0 = firmaEvento(tipo, parent.nucleo || "");
+      if(f0.luogoPreciso) corpo = "siamo proprio sul posto, è il punto esatto.";
+      else {
+        const sc = scenaCoerente(tipo, parent.nucleo || "");
+        corpo = sc ? "siamo proprio " + primaMinuscola(sc.replace(/^Siamo\s+/i, "")) + " — è il punto esatto." : "siamo proprio sul posto, è il punto esatto.";
+      }
+    } else if(kind === 1) corpo = dettaglio + ".";
+    else corpo = "restiamo qui, se cambia qualcosa vi richiamo subito.";
+    return { dialogo: (opener + " " + corpo).replace(/[«»]/g, ""), voce: voce.id, profilo: profiloDi(voce.id, firmaEvento(tipo, parent.nucleo || "")) };
+  }
+  function creaSecondaSegnalazione(parent){
+    const tipo = D().TIPI.find(x => x.nome === parent.tipoNome) || {};
+    const t = testoSecondaSegnalazione(parent, tipo);
+    const call = {
+      tipoNome: parent.tipoNome, tel: parent.tel, ente: parent.ente || "112", visto: [],
+      maxi: !!parent.maxi, manv: !!parent.manv, truePrio: parent.truePrio, emoji: parent.emoji,
+      dialogo: t.dialogo, muta: false, narrativaVera: true,
+      chiamante: { voce: t.voce, tono: "seconda", lunghezza: "breve", profilo: t.profilo }, nucleo: parent.nucleo || "",
+      lat: parent.lat, lng: parent.lng,
+      accLa: parent.accLa != null ? parent.accLa : parent.lat, accLng: parent.accLng != null ? parent.accLng : parent.lng,
+      indirizzo: parent.indirizzo, comune: parent.comune, prov: parent.prov, vvf: !!parent.vvf,
+      richiesti: Object.assign({}, parent.richiesti || {}), durata: parent.durata || 10,
+      trasporto: parent.trasporto, desc: parent.desc || tipo.desc, t0: clockMin,
+      pazienti: [], profili: [], pazientiNascosti: [], profiliNascosti: [],
+      pazIgnoti: false, pazDaVerificare: false, illesi: 0, evac: 0, variante: "media",
+      seconda: true, parentCallId: parent.callId
+    };
+    call.callId = callCounter++;
+    chiamate.unshift(call);
+    logRadio("☎️ Seconda segnalazione sullo stesso evento a <b>" + call.comune + "</b> (" + call.prov + ")", "alarm");
+    blip();
+    toast("☎️ Seconda segnalazione sullo stesso evento!");
+    refreshCallMarkers();
+    renderCalls();
+    updateStats();
+    return call;
+  }
+  function acquisisciSeconda(callId){
+    const idx = chiamate.findIndex(c => c.callId === callId);
+    if(idx < 0) return false;
+    const call = chiamate[idx];
+    if(!call.seconda) return false;
+    chiamate.splice(idx, 1);
+    const nota = '<div class="small">☎️ <b>Seconda segnalazione:</b> ' + call.dialogo + "</div>";
+    const iv = interventi.find(x => x.callId === call.parentCallId);
+    const pc = chiamate.find(c => c.callId === call.parentCallId);
+    if(iv){
+      iv.dialogo = (iv.dialogo || "") + " " + nota;
+      if(iv.secondaSegnalazioni) iv.secondaSegnalazioni.push(call.dialogo);
+    } else if(pc){
+      pc.dialogo = (pc.dialogo || "") + " " + nota;
+    }
+    logRadio("☎️ Seconda segnalazione acquisita per <b>" + call.comune + "</b> (" + call.prov + ") — stesso evento, nessun nuovo incarico", "status");
+    refreshCallMarkers();
+    renderCalls();
+    renderListe();
+    updateStats();
+    return true;
+  }
+
  // fasce orarie: certi tipi escono di più a certe ore (notte, punta traffico, orario lavoro)
   const ORE_PESO = [
     {h:[0,1,2,3,4,5], rx:/Rissa|Aggressione|Coma etilico|Overdose|Tentato suicidio|Urgenza psichiatrica|Colpo d'arma|Accoltellamento|Rissa al bar/, m:2.2},
@@ -69081,7 +70449,7 @@ window.COEUSIM = (() => {
       maxi: !!maxi, manv: !!manv,
       truePrio: prio,      // VERA priorità (nascosta: il tipo vero si rivela alla chiusura)
       emoji: tipo.emoji,
-      dialogo: vest.dialogo, muta: vest.muta,
+      dialogo: vest.dialogo, muta: vest.muta, narrativaVera: true, chiamante: {voce: vest.voce, tono: vest.tono, lunghezza: vest.lunghezza, profilo: vest.profilo}, nucleo: vest.nucleo, sconosciute: vest.sconosciute || [],
       lat: iLat, lng: iLng,
       accLa: ferroRef?ferroRef.accLa:iLat, accLng: ferroRef?ferroRef.accLng:iLng, // i mezzi vanno all'accesso, mai sui binari
       indirizzo,
@@ -69139,6 +70507,7 @@ window.COEUSIM = (() => {
     try{
       const IA = window.COEUIA;
       if(!IA || IA.modo()==="off") return;
+      if(b.narrativaVera) return; // motore telefonate: racconto già naturale, niente riavvolgimento
       const r = IA.miglioraBozzaLocal(b);
       if(!r || !r.dialogo) return;
       // il nucleo originale deve restare citato (lo garantisce il validatore IA),
@@ -69151,7 +70520,7 @@ window.COEUSIM = (() => {
     // miglioramento progressivo DOPO la pubblicazione (remoto/plugin): aggiorna solo i testi
     try{
       const IA = window.COEUIA;
-      if(!IA || IA.modo()!=="remoto" || !call) return;
+      if(!IA || IA.modo()!=="remoto" || !call || call.narrativaVera) return;
       const p = (IA.arricchisciRemoto(call) || Promise.resolve(null));
       Promise.resolve(p).then(async (prop)=>{
         if(!prop){ try{ const q = await IA.arricchisciPlugin(call); if(q) prop = q; }catch(_){} }
@@ -69281,7 +70650,7 @@ window.COEUSIM = (() => {
       tel: "3" + rndi(20,99) + " " + rndi(100,999) + " " + rndi(1000,9999),
       ente: ente2,
       visto: visto2,
-      dialogo: vest2.dialogo, muta: vest2.muta,
+      dialogo: vest2.dialogo, muta: vest2.muta, narrativaVera: true, chiamante: {voce: vest2.voce, tono: vest2.tono, lunghezza: vest2.lunghezza, profilo: vest2.profilo}, nucleo: vest2.nucleo, sconosciute: vest2.sconosciute || [],
       lat, lng, indirizzo: ind2, viaClick: via,
       accLa: accLa2, accLng: accLng2,
       comune: best.n, prov: best.p, vvf: !!tipo.vvf,
@@ -69295,7 +70664,7 @@ window.COEUSIM = (() => {
     // recente si rigenerano parole e dettagli (mai duplicati: nulla di pubblicato)
     for(let k=0; k<8 && dialogoRipetuto(b.dialogo); k++){
       const vv2 = vesteChiamata(tipo, ente2);
-      b.dialogo = vv2.dialogo; b.muta = vv2.muta;
+      b.dialogo = vv2.dialogo; b.muta = vv2.muta; b.narrativaVera = true; b.chiamante = {voce: vv2.voce, tono: vv2.tono, lunghezza: vv2.lunghezza}; b.nucleo = vv2.nucleo;
       const vs2 = osservazioniScena(tipo, pre2.pazienti, z2, {ignoti: pre2.pazIgnoti, verifica: pre2.pazDaVerificare, nascosti: pre2.pazientiNascosti.length});
       if(pz2.evac>0) vs2.push("c'è gente che sta evacuando il palazzo");
       b.visto = vs2;
@@ -69438,6 +70807,7 @@ function stormTick(dtGameMin){
     const idx = chiamate.findIndex(c=>c.callId===callId);
     if (idx<0) return false;
     const call = chiamate.splice(idx,1)[0];
+    if(call.seconda) return false; // seconda segnalazione: acquisita a parte, nessun nuovo intervento
     const isVVF = !!call.vvf || colore==="VVF"; // resta missione VVF anche con codice colore scelto
     const col = COLORI[colore] || COLORI.G;
     const iv = {
@@ -69464,6 +70834,7 @@ function stormTick(dtGameMin){
       // il trasporto parte solo a pazienti stabilizzati al 100% (vedi cura sul posto nel tick)
       stabilizzato: !(call.trasporto && (call.pazienti||[]).some(s=>s!=null && s<100)),
       dialogo: call.dialogo, muta: !!call.muta, visto: call.visto||[],
+      chiamante: call.chiamante||null, nucleo: call.nucleo||"", secondaSegnalazioni: [],
       profili: (call.profili||[]).map(p=>({...p})), illesi: call.illesi||0, evac: call.evac||0, variante: call.variante||"media",
       t0: clockMin, attesa: 0,
       pazienti: (call.pazienti||[]).filter(x=>x!=null),
@@ -69601,7 +70972,7 @@ function stormTick(dtGameMin){
             // squilla stile LSTSim: ora + "Nuova telefonata." + Rispondi (il motivo NON si vede)
             div.innerHTML = `
               <div class="callLST"><span class="callTime">${hhmmss(call.t0)}</span><span class="opTag ${call.prop==="IA"?"opIA":"opIO"}" title="La segue: ${call.prop==="IA"?"il collega IA":"TU"}">${call.prop==="IA"?"IA":"TU"}</span><span class="callText">Nuova telefonata.</span><button class="lstBtn small primary" data-act="ans">Rispondi</button><button class="lstBtn small" data-act="map" title="Mostra su mappa">🗺️</button><button class="lstBtn small" data-act="ref" title="Rifiuta">✖</button></div>`;
-            div.querySelector('[data-act="ans"]').onclick = ()=>{ call.answered = true; call.tAns = statClock; if(!(call.maxi||call.manv)) logRadio(call.vvf ? `☎️ In linea con ${call.comune} (${call.prov}) — intervento VVF, prendi in carico` : `☎️ In linea con ${call.comune} (${call.prov}) — ascolta e classifica`); renderCalls(); }; // tAns = orario risposta (statistiche), era log() ora logRadio
+            div.querySelector('[data-act="ans"]').onclick = ()=>{ call.answered = true; call.tAns = statClock; if(!(call.maxi||call.manv)) logRadio(call.vvf ? `☎️ In linea con ${call.comune} (${call.prov}) — intervento VVF, prendi in carico` : `☎️ In linea con ${call.comune} (${call.prov}) — ascolta e classifica`); programmaSecondaSegnalazione(call); renderCalls(); }; // tAns = orario risposta (statistiche), era log() ora logRadio
             div.querySelector('[data-act="map"]').onclick = ()=>{ highlightCall = call.callId; if(map) map.panTo([call.lat,call.lng]); renderCalls(); };
             div.querySelector('[data-act="ref"]').onclick = ()=>rifiutaChiamata(call.callId);
           } else {
@@ -69610,17 +70981,17 @@ function stormTick(dtGameMin){
              <div class="intTop"><b>☎️ In linea</b><span class="opTag ${call.prop==="IA"?"opIA":"opIO"}" title="La segue: ${call.prop==="IA"?"il collega IA":"TU"}">${call.prop==="IA"?"IA":"TU"}</span><span class="cod">${hhmm(call.t0)}</span></div>
              <div class="intAddr">📍 ${luogoIV(call,true)}</div>
              <div class="dialogo">${call.dialogo}</div>
-             ${(modoVVF&&window.COEUVVF)?window.COEUVVF.domandeHTML(call):""}
-             ${call.incarico
+             ${(!call.seconda && modoVVF && window.COEUVVF) ? window.COEUVVF.domandeHTML(call) : ""}
+             ${call.seconda ? '<div class="callBtns"><button class="lstBtn small primary" data-act="seconda">✔ Acquisisci segnalazione (stesso evento)</button></div>' : (call.incarico
                ? '<div class="callBtns"><button class="lstBtn small primary" data-act="open">📋 Continua incarico</button></div>'
-               : '<div class="callBtns"><button class="lstBtn small primary" data-act="open">📋 Crea nuovo incarico</button></div>'}
+               : '<div class="callBtns"><button class="lstBtn small primary" data-act="open">📋 Crea nuovo incarico</button></div>')}
    `;
            div.querySelectorAll("[data-act]").forEach(b=>{
-             b.onclick = ()=>{ openIncarico(call.callId); };
+             b.onclick = ()=>{ if(b.dataset.act==="seconda") acquisisciSeconda(call.callId); else openIncarico(call.callId); };
            });
            const refRow = document.createElement("div");
             refRow.className = "callBtns";
-            refRow.innerHTML = '<button class="lstBtn small">✖ Rifiuta (falso allarme)</button>';
+            refRow.innerHTML = call.seconda ? '<button class="lstBtn small">✖ Ignora (non serve)</button>' : '<button class="lstBtn small">✖ Rifiuta (falso allarme)</button>';
             refRow.querySelector("button").onclick = ()=>rifiutaChiamata(call.callId);
             div.appendChild(refRow);
           }
@@ -69666,6 +71037,7 @@ function stormTick(dtGameMin){
   function openIncarico(callId){
     const call = chiamate.find(c=>c.callId===callId);
     if(!call) return;
+    if(call.seconda){ acquisisciSeconda(callId); return; } // stessa missione: si acquisisce, non si crea un nuovo incarico
     call.incarico = true;
     if(!call.incaricoMz) call.incaricoMz = [];
     incaricoCallId = callId;
@@ -72073,6 +73445,7 @@ function stormTick(dtGameMin){
    statTick(dtGameMin); // statistiche: orologio cumulativo, giorni, servizio mezzi
     meteoTick(dtRealSec*speed/60);
     stormTick(dtRealSec*speed/60); // maltempo che picchia: danni in diretta
+    elaboraSeconde(dtRealSec*speed/60); // seconde segnalazioni sullo stesso evento
 
     // afflusso dinamico: ogni chiamata programma da sé la successiva (regimi base/
     // picco/calma); accetta/rifiuta/chiudi non toccano mai il conto alla rovescia.
@@ -74369,7 +75742,7 @@ function stormTick(dtGameMin){
   // sedi 118 + ospedali nascosti in mappa. Il 118 non cambia (tutti i gate sono
   // dietro modoVVF). Il cambio resetta la partita ma la modalità resta.
   function doReset(){
-    pmaReset(); fuocoReset(); interventi=[]; chiamate=[]; ultimiTipi=[]; ultimeChiamate=[]; storicoPazienti=[]; idCounter=1; callCounter=1; selectedId=null; selMz=null; highlightCall=null; chiusi=0; score=0; contaColori={1:0,2:0,3:0,4:0}; clockMin=8*60; flusso.fuochi=[]; cloudBusy={}; programmaFlusso(); statsReset(); dopResetTurno(); try{ if(window.COEUGLOB) COEUGLOB.resetSession(); }catch(_){} initMezzi(); refreshCallMarkers(); refreshMarkers(); renderCalls(); renderListe(); updateStats();
+    pmaReset(); fuocoReset(); interventi=[]; chiamate=[]; ultimiTipi=[]; ultimeChiamate=[]; memFrReset(); secondeInAttesa=[]; storicoPazienti=[]; idCounter=1; callCounter=1; selectedId=null; selMz=null; highlightCall=null; chiusi=0; score=0; contaColori={1:0,2:0,3:0,4:0}; clockMin=8*60; flusso.fuochi=[]; cloudBusy={}; programmaFlusso(); statsReset(); dopResetTurno(); try{ if(window.COEUGLOB) COEUGLOB.resetSession(); }catch(_){} initMezzi(); refreshCallMarkers(); refreshMarkers(); renderCalls(); renderListe(); updateStats();
   }
   function syncModoUI(){
     try{
@@ -74403,7 +75776,7 @@ function stormTick(dtGameMin){
   }
 return {
    boot, generaN, nuovaChiamata, makeChiamataTipo, accettaChiamata, rifiutaChiamata, fuocoStato, fuocoClasse,
-    creaChiamataQui, debugZone, statistiche, statsCSV, statsSave, statsLoad, statsReset,
+    creaChiamataQui, domandaOperatore, debugZone, statistiche, statsCSV, statsSave, statsLoad, statsReset,
     manLuoghi(){ return MAN_LUOGHI.slice(); },
     manMotivi(){ return MAN_MOTIVI.slice(); },
     manDettagli(){ return MAN_DETT.slice(); },
@@ -74414,6 +75787,10 @@ return {
     setMezziCloudOccupati, mezziCloudOccupati,
     // centrale VVF (window.COEUVVF): accesso in lettura + UI condivisa
     chiamata(callId){ return chiamate.find(c=>c.callId===callId) || null; },
+    domanda(callId,qid){ return domandaOperatore(callId,qid); },
+    telefonataTipo(nome,n){ const t=D().TIPI.find(x=>x.nome===nome); if(!t) return null; const out=[]; for(let i=0;i<(n||5);i++){ const v=vesteChiamata(t,"112"); out.push({dialogo:v.dialogo, voce:v.voce, tono:v.tono, lunghezza:v.lunghezza, nucleo:v.nucleo, profilo:v.profilo, sconosciute:v.sconosciute||[], qualita:v.qualita}); } return out; },
+    forzaSeconda(callId){ const c=chiamate.find(x=>x.callId===callId); return c?programmaSecondaSegnalazione(c,0.05):false; },
+    secondeAttese(){ return secondeInAttesa.map(p=>({parentCallId:p.parentCallId, tra:Math.round(p.tra*10)/10})); },
     intervento(id){ return interventi.find(x=>x.id===id) || null; },
     mezziDi(ivId){ return mezzi.filter(m=>m && m.interventoId===ivId); },
     radio(msg, cls){ logRadio(msg, cls); },
