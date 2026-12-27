@@ -182,7 +182,6 @@
     <select id="zonaSel" class="lstBtn" title="Dove nascono le nuove missioni" onchange="COEUSIM.setZona(this.value)"><option value="tutte">🗺️ Tutte le zone</option><option value="ovest">🗺️ Varese·Como·Lecco·Monza</option><option value="milano">🏙️ Solo Milano</option><option value="est">🗺️ Bergamo·Brescia·Sondrio</option></select>
     <button class="lstBtn small" id="miBtn" onclick="COEUSIM.setZona(COEUSIM.getZona()==='milano'?'tutte':'milano')" title="Solo chiamate in provincia di Milano, con più peso alla città">🏙️ Milano</button>
     <button class="lstBtn" onclick="COEUTOT.open()">🖥️ Totali browser</button>
-    <button class="lstBtn" onclick="COEUDOP.open()">👥 Doppio operatore<span id="opBadge" hidden></span></button>
     <button class="lstBtn" onclick="COEUGLOB.open()">📊 Statistiche globali</button>
     <span id="liveSyncBox" class="small" title="Sincronizzazione pagina live pubblica (Supabase)">⚪ live</span>
     <button class="lstBtn small" id="liveLoginBtn" title="Login operatore: abilita l'invio delle missioni alla pagina live pubblica">🔑 Live: off</button>
@@ -253,13 +252,6 @@
   <div style="margin-top:6px; text-align:right; display:flex; gap:6px; justify-content:flex-end;"><button class="lstBtn" onclick="COEUSTATS.csv()">📥 Esporta CSV</button><button class="lstBtn primary" onclick="COEUSTATS.close()">Chiudi</button></div>
 </dialog>
 
-<dialog id="opDlg" style="max-width:680px;">
-  <div class="lstHead">👥 Doppio operatore — TU + collega IA <span class="right"><button class="lstBtn small" onclick="COEUDOP.close()">✖</button></span></div>
-  <div id="opBody"><div class="small">Caricamento…</div></div>
-  <div class="small" style="margin:4px 0">L'IA gestisce le sue missioni in autonomia con gli stessi mezzi e le stesse regole. Tu gestisci le tue: collaborate via chat e richieste.</div>
-  <div style="margin-top:6px; text-align:right;"><button class="lstBtn primary" onclick="COEUDOP.close()">Chiudi</button></div>
-</dialog>
-
 <dialog id="totDlg" style="max-width:640px;">
   <div class="lstHead">🖥️ Totali browser <span class="right"><button class="lstBtn small" onclick="COEUTOT.close()">✖</button></span></div>
   <div id="totBody"></div>
@@ -301,8 +293,7 @@
     5. Click sull'indirizzo = i dettagli si aprono a tendina lì sotto (secondo click = richiudi). La Situazione con l'elenco dei pazienti (salute % colorata, scritta <b style="color:#d40000">MSA</b> in rosso di fianco alla % se richiede un medicalizzato — solo sotto il 35% (sopra la scritta sparisce), e sparisce anche quando il medicalizzato lo prende in carico — e, per ognuno, la sigla H … della destinazione quando è in trasporto o in PS) si vede sotto la registrazione quando il primo mezzo arriva sul posto (l'elenco cresce da solo se vengono scoperti altri feriti; gli incidenti con 3+ veicoli, più rari, mostrano da 0 a 6 feriti di qualsiasi gravità già da subito). Ogni paziente segue i <b>14 stati</b> (segnalato → da valutare → attesa soccorso → valutazione sanitaria → eventuale attesa liberazione/ambulanza → preso in carico → caricato → trasporto → ospedale → missione conclusa; oppure concluso sul posto, rifiuto o decesso): un solo stato alla volta, ogni passaggio con orario registrato, i terminali non si riaprono. Il lieve (≥70%) valutato può <b>✋ rifiutare il trasporto</b> (bottone nella riga). Sulla mappa lo <b>spillo è grigio solo per le missioni VVF senza codice</b>: se dai un codice a una missione VVF, lo spillo prende quel colore. Dal dettaglio: <b>Chiudi intervento</b> = chiudi (tutti i mezzi rientrano), <b>Mostra su mappa</b> = centra, quando il mezzo è PRONTO parte da solo per il PS più vicino. <b>🆘 Richiedi assistenza</b> = apre la finestra per mandare altri mezzi. I 36 PS sulla mappa (H) hanno scheda con reparti verificati e fonti (🚁 = elisuperficie); passando il cursore sopra si vedono i mezzi al momento in PS. Gli elisoccorsi trasportano SOLO agli hub con elisuperficie (Bergamo, Brescia, Como S.Anna, Lecco, Legnano, Milano, Monza, Pavia, Varese): partono da PRONTO per l'hub più vicino (mai PMA né PS minori). Con <b>⛺ PMA</b> piazzi un ospedale da campo dove vuoi (click sul tasto, poi click sulla mappa; ESC annulla, click sul marker per rimuoverlo): con una missione da <b>10+ pazienti</b> in corso accoglie i feriti come un PS (sigla H PMA), altrimenti resta inattivo; se lo rimuovi mentre ambulanze ci sono dirette, vengono rirottate al PS più vicino.<br>
     6. Il <b>Livello 3 — IA generativa locale</b> lavora in silenzio (consultivo: propone testi ed evoluzioni, il motore verifica e dispone): rende chiamate e radio più varie e naturali senza mai cambiare i fatti, offline e senza chiavi.<br>
     7. Con <b>🗺️ Zona</b> scegli dove nascono le nuove missioni: <b>Tutte le zone</b>, <b>Varese·Como·Lecco·Milano·Monza</b> oppure <b>Bergamo·Brescia·Sondrio</b>; quelle già aperte restano dov'erano e i mezzi di tutte le sedi restano disponibili. Con <b>🖥️ Totali browser</b> vedi i numeri cumulativi di questo browser fusi con quelli del cloud IA (missioni chiuse con/senza trasporto, tabella dei veicoli con missioni sommate: quelle IA prese in carico qui sono già nei numeri locali, niente doppi conteggi): tempo totale di gioco, rianimazioni, tempi medi, straordinario e chilometri restano solo di questo browser perché il cloud non li trasmette. I totali locali sopravvivono al reset e si azzerano solo col tasto apposito (il cloud resta sempre). Con <b>📊 Statistiche globali</b> vedi invece i numeri condivisi tra tutti i giocatori (visitatori, attivi, missioni, pazienti, interventi per codice): si aggiornano da soli, se il servizio contatori non risponde trovi N/D.<br>
-    8. Con <b>👥 Doppio operatore</b> lavori in centrale con un <b>collega IA autonomo</b>: riceve le sue missioni (tag <b>IA</b> su chiamate, righe e spilli con anello arancione — le tue hanno tag <b>TU</b>), risponde, classifica e invia i mezzi da solo con le tue stesse regole; il parco mezzi è condiviso, mai doppi invii. Nel pannello vedi <b>mie/IA</b>, carichi di lavoro, coda, <b>chat</b> (scrivigli pure: capisce "prendi la prossima" e "come va"), <b>richieste</b> (passaggi di missioni e invii da approvare o rifiutare — se non rispondi entro 12 minuti di gioco decide lui) e <b>statistiche separate</b> con riepilogo. Nei <b>🎛️ Controlli</b> scegli come arrivano le missioni (bilanciata tra voi due, casuale, per carico, solo tue, manuale) e come lavora lui: <b>🤖 autonoma</b>, <b>🤝 collaborativa</b> (sulle scene grosse ti chiede prima) o <b>⏸️ pausa</b> (resta tutto a te). Puoi sempre <b>passargli una missione o riprendertela</b> (→ IA / → TU) e girare una chiamata all'uno o all'altra.<br>
-    <span id="vvfHelpSec">9. Con <b>🚒 Centrale VVF</b> (selettore in alto, scelta all'avvio o pulsante 🚒 Vai al VVF) operi come <b>centrale operativa dei Vigili del Fuoco</b>: solo missioni VVF e solo mezzi VVF (niente 118, niente MSA, niente PMA/fasce/doppio-operatore, sedi 118 e ospedali nascosti in mappa). Il <b>118 resta intatto</b> nell'altra modalità. In VVF: solo <b>domande tecniche al chiamante</b> (❓ dopo la risposta), <b>catalogo interventi</b> per categoria, <b>direttore di scenario</b> (conferma, dispositivo, eventi coerenti col tipo, bonifica), <b>richieste di rinforzo</b> da autorizzare/rifiutare nel dettaglio, <b>radio operativa</b> dedicata; i <b>feriti</b> vanno al <b>supporto sanitario esterno</b> che arriva da solo e li porta in PS (i VVF non trasportano e restano sul posto finché non li richiami); il <b>meteo</b> guida danni coerenti come nel 118.</span><br>
+    <span id="vvfHelpSec">8. Con <b>🚒 Centrale VVF</b> (selettore in alto, scelta all'avvio o pulsante 🚒 Vai al VVF) operi come <b>centrale operativa dei Vigili del Fuoco</b>: solo missioni VVF e solo mezzi VVF (niente 118, niente MSA, niente PMA/fasce, sedi 118 e ospedali nascosti in mappa). Il <b>118 resta intatto</b> nell'altra modalità. In VVF: solo <b>domande tecniche al chiamante</b> (❓ dopo la risposta), <b>catalogo interventi</b> per categoria, <b>direttore di scenario</b> (conferma, dispositivo, eventi coerenti col tipo, bonifica), <b>richieste di rinforzo</b> da autorizzare/rifiutare nel dettaglio, <b>radio operativa</b> dedicata; i <b>feriti</b> vanno al <b>supporto sanitario esterno</b> che arriva da solo e li porta in PS (i VVF non trasportano e restano sul posto finché non li richiami); il <b>meteo</b> guida danni coerenti come nel 118.</span><br>
     10. Il <b>codice di trasporto</b> di ogni paziente (bollino e quadratino colorati) lo decidi tu: cambialo a piacimento dal menu nella riga del paziente — resta separato dal codice di invio della missione.<br>
   </div>
   <div style="margin-top:10px; text-align:right"><button class="lstBtn primary" onclick="document.getElementById('helpDlg').close()">Chiudi</button></div>
@@ -68545,7 +68536,7 @@ window.COEUSIM = (() => {
   ];
   const CHIUSURE_ENTE = ["Vi aspettiamo sul posto, siamo ancora qui.","Restiamo qui finché arrivano i soccorsi.","Siamo sul posto e attendiamo il sanitario.","Coordinate confermate, restiamo in attesa."];
   function haVerboFinito(s){
-    return /(^|[^a-zàèéìòù])(è|sono|siamo|sei|sta|stanno|stiamo|sto|vomitiamo|sentiamo|respiriamo|gridiamo|chiamiamo|guardiamo|aspettiamo|aiutiamo|vediamo|ha|hanno|ho|abbiamo|avete|va|vanno|venite|mandate|fate|corre|correte|respira|respirano|risponde|rispondono|muove|muovono|piange|piangono|urla|urlano|sanguina|sanguinano|perde|perdono|brucia|bruciano|fuma|fumano|viene|vengono|sento|sente|sentono|gira|girano|manca|mancano|riesce|riescono|alza|alzano|zoppica|zoppicano|continua|continuano|aiuto|serve|servono|chiamo|segnalo|vedo|vede|vedono|cade|cadono|scoppia|scoppiano|esplode|esplodono|urta|urtano|taglia|tagliano|investe|investono|blocca|bloccano|chiama|chiamano|richiamo|aspettate|guardate|attenzione|tira|tirano|fischia|fischiano|sibila|segue|seguono|cammina|camminano|dorme|dormono|tossisce|tossiscono|trema|tremano|suda|sudano|grida|gridano|vomita|vomitano|gonfia|gonfiano|prude|parla|parlano|salta|saltano|travolge|travolgono|colpisce|colpiscono|prende|prendono|finisce|finiscono|scappa|scappano|lamenta|lamentano|chiede|chiedono|dice|dicono|racconta|raccontano|pensa|pensano|diventa|diventano|resta|restano|restiamo|rimane|rimangono|riprende|riprendono|sembra|sembrano|devo|avrei|avrebbe|vorrei|vorrebbe|dovrei|potrei|dite|posso|c'è|ci sono|si tratta)($|[^a-zàèéìòù])/i.test(s || "");
+    return /(^|[^a-zàèéìòù])(è|sono|siamo|sei|sta|stanno|stiamo|sto|vomitiamo|sentiamo|respiriamo|gridiamo|chiamiamo|guardiamo|aspettiamo|aiutiamo|vediamo|ha|hanno|ho|abbiamo|avete|va|vanno|venite|mandate|fate|corre|correte|respira|respirano|risponde|rispondono|muove|muovono|piange|piangono|urla|urlano|sanguina|sanguinano|perde|perdono|brucia|bruciano|fuma|fumano|viene|vengono|sento|sente|sentono|gira|girano|manca|mancano|riesce|riescono|alza|alzano|zoppica|zoppicano|continua|continuano|aiuto|serve|servono|chiamo|segnalo|vedo|vede|vedono|cade|cadono|scoppia|scoppiano|esplode|esplodono|urta|urtano|taglia|tagliano|investe|investono|blocca|bloccano|chiama|chiamano|richiamo|aspettate|guardate|attenzione|tira|tirano|fischia|fischiano|sibila|segue|seguono|cammina|camminano|dorme|dormono|tossisce|tossiscono|trema|tremano|suda|sudano|grida|gridano|vomita|vomitano|gonfia|gonfiano|prude|parla|parlano|salta|saltano|travolge|travolgono|colpisce|colpiscono|prende|prendono|finisce|finiscono|scappa|scappano|lamenta|lamentano|chiede|chiedono|dice|dicono|racconta|raccontano|pensa|pensano|diventa|diventano|resta|restano|restiamo|rimane|rimangono|riprende|riprendono|sembra|sembrano|devo|avrei|avrebbe|vorrei|vorrebbe|dovrei|potrei|dite|posso|trovo|trovano|scusi|scusate|aspetti|dicevo|dico|credo|passo|passano|piango|ansimo|capisco|capiscono|c'è|ci sono|si tratta)($|[^a-zàèéìòù])/i.test(s || "");
   }
   // FIRMA DI CONTESTO DELL'EVENTO (26 dic 2026, coerenza semantica):
   // un solo evento principale per telefonata. Luogo, ambiente, attività
@@ -68706,6 +68697,7 @@ window.COEUSIM = (() => {
       nucleoKey: String(esito.nucleo || "").toLowerCase().split(/[.!?]/)[0].trim().slice(0, 60),
       aperturaKey: String(esito.dialogo || "").toLowerCase().replace(/[^a-zàèéìòù ]/g, " ").trim().split(/\s+/).filter(Boolean).slice(0, 3).join(" "),
       voce: esito.voce || "", tono: esito.tono || "", profilo: esito.profilo || "",
+      situazione: esito.situazione || "", aperturaModo: esito.apertura || "",
       tipoNome: (tipo && tipo.nome) || esito.tipoNome || ""
     };
   }
@@ -69186,6 +69178,251 @@ window.COEUSIM = (() => {
     if(!/^(c'è|ci sono)/i.test(corpoG) && /^(pilota|persona|uomo|donna|ragazzo|studente|escursionista|operaio)\b/i.test(corpoG)) corpoG = "c'è un " + primaMinuscola(corpoG);
     return (sent1 + " " + primaMaiuscola(corpoG) + "." + (segni.length ? " " + segni.join(" ") : "") + (resto ? " " + resto : "")).trim();
   }
+  // ---------- REALISMO AVANZATO (27 dic 2026) ----------
+  // Strato comportamentale sopra la composizione A→B→C: apertura
+  // (diretta, ancoraggio al luogo, richiesta urgente, percezione
+  // sensoriale, controllo telefono, vaga/ambigua), situazione della
+  // chiamata (normale, corsa/affanno, pianto, grida in sottofondo,
+  // sussurro per paura, non sa dove si trova, passa il telefono,
+  // luogo rumoroso, si interrompe), comportamento del chiamante
+  // (ansioso, tranquillo, confuso, collaborativo, aggressivo,
+  // spaventato, anziano, giovane, poco informato), punto di vista
+  // (coinvolto, familiare, collega, responsabile, passante che ha
+  // sentito solo il rumore, residente, testimone, operatore) ed
+  // evoluzione a sorpresa ancorate ai fatti del tipo (feriti che
+  // emergono, intrappolato che si nota dopo, pericoli aggiuntivi,
+  // situazione meno grave del previsto). Ogni scelta è casuale e
+  // gated dalla firma dell'evento: niente fatti inventati, niente
+  // luoghi non derivabili dal tipo, niente blocchi intercambiabili.
+  function pickPeso(slot, pool){
+    const key = "sv_" + slot;
+    const mem = memFr[key] || (memFr[key] = []);
+    const draw = () => {
+      let tot = 0; for(const p of pool) tot += p[1];
+      let r = Math.random() * tot;
+      for(const p of pool){ r -= p[1]; if(r <= 0) return p[0]; }
+      return pool[0][0];
+    };
+    let scelta = draw();
+    // anti-ripetizione immediata: mai la stessa scelta due volte di fila
+    // (senza distorcere le probabilità pesate, come farebbe frPick su
+    // un array con duplicati)
+    for(let k = 0; k < 5 && mem.length && scelta === mem[mem.length - 1]; k++) scelta = draw();
+    mem.push(scelta);
+    while(mem.length > 4) mem.shift();
+    return scelta;
+  }
+  function luogoTerritorio(tipo, evento){
+    const nd = evento.desc, f = evento.firma;
+    const R = [
+      [/area di servizio|autogrill|stazione di servizio/, "all'area di servizio"],
+      [/autostrada/, "in autostrada"],
+      [/tangenziale/, "in tangenziale"],
+      [/circonvallazione/, "sulla circonvallazione"],
+      [/strada provinciale|\bprovinciale\b/, "sulla provinciale"],
+      [/strada statale|\bstatale\b/, "sulla statale"],
+      [/\bgalleria\b|tunnel/, "in galleria"],
+      [/sottopasso/, "nel sottopasso"],
+      [/\bponte\b/, "sul ponte"],
+      [/\brotonda\b/, "alla rotonda"],
+      [/incrocio/, "all'incrocio"],
+      [/pronto soccorso/, "al pronto soccorso"],
+      [/stazione/, "alla stazione"],
+      [/parcheggio/, "nel parcheggio"],
+      [/centro commerciale/, "al centro commerciale"],
+      [/supermercato/, "al supermercato"],
+      [/minimarket/, "al minimarket"],
+      [/ipermercato/, "all'ipermercato"],
+      [/cantiere/, "in cantiere"],
+      [/fabbrica/, "in fabbrica"],
+      [/officina/, "in officina"],
+      [/magazzino/, "in magazzino"],
+      [/ufficio/, "in ufficio"],
+      [/scuola|asilo/, "a scuola"],
+      [/ospedale|clinica/, "in ospedale"],
+      [/discoteca/, "in discoteca"],
+      [/ristorante|pizzeria|trattoria/, "al ristorante"],
+      [/palestra/, "in palestra"],
+      [/stadio/, "allo stadio"],
+      [/cinema/, "al cinema"],
+      [/mercato/, "al mercato"],
+      [/chiesa/, "in chiesa"],
+      [/piscina/, "in piscina"],
+      [/bosco/, "nel bosco"]
+    ];
+    for(const r of R){ if(r[0].test(nd)) return r[1]; }
+    if(f.montagna) return "in montagna";
+    if(f.ambiente === "strada") return "per strada";
+    if(f.ambiente === "casa") return "a casa";
+    if(f.ambiente === "lago") return "sul lago";
+    return null;
+  }
+  function comportamentoDi(voceId, tono){
+    if(voceId === "anziano") return tono === "confuso" ? "confuso" : (Math.random() < 0.5 ? "anziano" : "tranquillo");
+    if(voceId === "giovane" && tono === "minimizza") return "giovane";
+    if(tono === "panico") return "spaventato";
+    if(tono === "agitato") return Math.random() < 0.3 ? "aggressivo" : "ansioso";
+    if(tono === "preoccupato") return "ansioso";
+    if(tono === "confuso") return "poco informato";
+    if(tono === "preciso") return "collaborativo";
+    if(tono === "minimizza") return "poco informato";
+    return "tranquillo";
+  }
+  function puntoVistaDi(tipo, evento, profilo, voceId, nucleo){
+    const nd = evento.desc;
+    const botto = /(scontro|tamponamento|investimento|impatto|urto|esplosione|schiant)/.test(nd);
+    if(profilo === "operatore") return "operatore di altro servizio";
+    if(profilo === "coinvolto") return voceId === "paziente" ? "persona coinvolta che chiama per sé" : "persona coinvolta";
+    if(profilo === "familiare") return "familiare della persona coinvolta";
+    if(profilo === "collega") return "collega presente sul posto";
+    if(profilo === "responsabile") return "responsabile del luogo";
+    if(profilo === "passante") return (evento.ambiente === "strada" && botto) ? "passante che ha sentito solo il rumore" : "passante di passaggio";
+    if(profilo === "residente") return "residente del posto";
+    if(evento.ambiente === "strada" && botto) return "testimone che ha sentito l'impatto";
+    return "testimone presente sul posto";
+  }
+  function percezioneFrase(evento, nuc){
+    const nd = evento.desc;
+    if(/(scontro|tamponamento|investimento|impatto|urto|esplosione|schiant)/.test(nd))
+      return pickLibero(["Ho sentito un botto fortissimo.", "Si è sentito un botto pazzesco."]);
+    if(/incendio|fiamme/.test(nd))
+      return pickLibero(["Ho visto del fumo.", "Si vede del fumo da qui."]);
+    if(/(grida|urla|urlando|strilla|lamenti)/.test(nd + " " + nuc))
+      return "Si sentono delle grida.";
+    if(/allarme|sirena/.test(nd))
+      return "È scattato l'allarme.";
+    return null;
+  }
+  function sceltaApertura(tipo, evento, profilo, tono, voceId, nucleo, coreTxt, comportamento){
+    const f = evento.firma, nuc = (nucleo || "").toLowerCase();
+    const pool = [["diretto", 34]];
+    const ltRaw = (!f.luogoPreciso && profilo !== "operatore") ? luogoTerritorio(tipo, evento) : null;
+    const lt = (ltRaw === "a casa" || ltRaw === "per strada" || ltRaw === "sul lago") ? null : ltRaw;
+    if(lt) pool.push(["ancoraggio", comportamento === "poco informato" ? 7 : 15]);
+    if((tono === "panico" || tono === "agitato" || comportamento === "aggressivo") && profilo !== "operatore" && !/(fate presto|correte|vi prego)/i.test(coreTxt))
+      pool.push(["richiesta", comportamento === "aggressivo" ? 22 : 13]);
+    if(percezioneFrase(evento, nuc) && profilo !== "operatore") pool.push(["percezione", 13]);
+    pool.push(["telefono", voceId === "anziano" ? 10 : 3]);
+    if(profilo !== "operatore" && profilo !== "coinvolto" && (tono === "confuso" || tono === "preoccupato" || comportamento === "poco informato"))
+      pool.push(["vaga", comportamento === "poco informato" ? 16 : 9]);
+    const modo = pickPeso("aper", pool);
+    if(modo === "ancoraggio" && lt){
+      const extra = (f.veicoloFermo && profilo === "coinvolto") ? ["Sono fermo qui in macchina."] : [];
+      return { modo: modo, testo: pickLibero(extra.concat(["Sono " + lt + ".", "Sono proprio " + lt + ".", "Mi trovo " + lt + ", senta.", "Sono qui, " + lt + "."])) };
+    }
+    if(modo === "richiesta")
+      return { modo: modo, testo: pickLibero(["Mandate subito un'ambulanza, per favore.", "Venite subito, vi prego.", "Mandate aiuto qui, subito.", "Sbrigatevi, qui serve aiuto adesso."]) };
+    if(modo === "percezione"){
+      const p = percezioneFrase(evento, nuc);
+      if(p) return { modo: modo, testo: p };
+    }
+    if(modo === "telefono")
+      return { modo: modo, testo: pickLibero(["Pronto? Mi sente bene?", "Senta, mi sente?", "Scusi, mi sente?", "Salve, mi sente?", "Pronto, buonasera, mi sente bene?"]) };
+    if(modo === "vaga")
+      return { modo: modo, testo: pickLibero(["Senta, qui c'è qualcosa che non va.", "Non sono sicuro di quello che ho visto, ma qui serve aiuto.", "Ho visto una cosa strana e non capisco bene cosa sia.", "C'è qualcosa di strano qui, guardi."]) };
+    return { modo: "diretto", testo: null };
+  }
+  function applicaSituazione(coreTxt, tipo, evento, profilo, tono, voceId, comportamento){
+    const nd = evento.desc, f = evento.firma;
+    const sents = (String(coreTxt || "").match(/[^.!?]+(?:[.!?]+|$)/g) || [coreTxt]);
+    const piene = sents.filter(s => s.trim().replace(/[.!?]+$/, "").split(/\s+/).filter(Boolean).length >= 3);
+    const multi = piene.length >= 2;
+    const clausole = String(coreTxt || "").split(/,\s+/);
+    const clMulti = clausole.length >= 3 && clausole[0].trim().split(/\s+/).filter(Boolean).length >= 4;
+    const multiEff = multi || clMulti;
+    const ora = Math.floor(((typeof clockMin !== "undefined" ? clockMin : 720) % 1440) / 60);
+    const grave = /arresto|annegamento|soffocamento|crollo|esplosione|incendio|emorragia|non respira|deceduto|morte/.test(nd);
+    const haGiaBracket = coreTxt.indexOf("[") >= 0;
+    const pool = [["normale", 44]];
+    if(f.esternoAperto || /scala|corsa|inseguimento/.test(nd)) pool.push(["corsa", (tono === "panico" || tono === "agitato" || comportamento === "ansioso") ? 11 : 6]);
+    if(grave && ["familiare","testimone","presente","collega","responsabile","residente"].indexOf(profilo) >= 0 && voceId !== "paziente" && !haGiaBracket) pool.push(["pianto", comportamento === "spaventato" ? 11 : 6]);
+    if((f.esternoAperto || /(mercato|stadio|discoteca|sagra|concerto|stazione|centro commerciale)/.test(nd)) && !haGiaBracket) pool.push(["grida", 6]);
+    const paura = /(orso|cinghiale|lupo|animale pericoloso|pericoloso[^.]{0,20}animale|ladro|malvivente|rapina|aggressivo|estorsione|sequestro)/.test(nd) || (((ora >= 21) || ora < 6) && f.esternoAperto);
+    if(paura && profilo !== "operatore" && !haGiaBracket) pool.push(["sussurro", 9]);
+    if(!f.luogoPreciso && profilo !== "operatore") pool.push(["nosdove", comportamento === "poco informato" ? 14 : 7]);
+    if(multiEff && !f.primaPersona && profilo !== "operatore") pool.push(["passatelefono", 3]);
+    if(f.esternoAperto || /(stazione|mercato|fabbrica|cantiere|discoteca|centro commerciale|supermercato|stadio)/.test(nd)) pool.push(["rumoroso", 7]);
+    if(multiEff && tono !== "preciso") pool.push(["interrompe", (tono === "confuso" || comportamento === "ansioso" || comportamento === "poco informato") ? 11 : 7]);
+    const sit = pickPeso("sit", pool);
+    let txt = String(coreTxt || "");
+    if(sit === "corsa")
+      txt = pickLibero(haGiaBracket ? ["Scusi se ansimo, sto correndo. "] : ["[respira affannato] ", "Scusi se ansimo, sto correndo. "]) + txt;
+    else if(sit === "pianto")
+      txt = "[piange] " + txt;
+    else if(sit === "grida")
+      txt = "[si sentono grida in sottofondo] " + txt;
+    else if(sit === "sussurro")
+      txt = "[parla a bassa voce] " + txt;
+    else if(sit === "rumoroso")
+      txt = pickLibero(haGiaBracket ? ["Scusi il rumore, qui c'è molta confusione. "] : ["[rumori forti in sottofondo] ", "Scusi il rumore, qui c'è molta confusione. "]) + txt;
+    else if(sit === "nosdove"){
+      const ltRaw = luogoTerritorio(tipo, evento);
+      const lt = (ltRaw === "a casa" || ltRaw === "per strada") ? null : ltRaw;
+      txt = (lt ? "Non so il nome esatto del posto, so solo che sono " + lt + ". " : "Non so bene dove sono di preciso, sono qui sul posto. ") + txt;
+    }
+    else if(sit === "passatelefono" && multiEff){
+      if(multi){
+        const s0 = sents[0].trim(), resto = sents.slice(1).join(" ").trim();
+        txt = s0 + " Aspetti, glielo passo: è qui con me e ve lo dice meglio di me. " + resto;
+      } else {
+        const head = clausole[0].trim().replace(/[.!?]+$/, "");
+        const resto = clausole.slice(1).join(", ").trim();
+        txt = primaMaiuscola(head) + ". Aspetti, glielo passo: è qui con me e ve lo dice meglio di me. " + primaMaiuscola(resto);
+      }
+    }
+    else if(sit === "interrompe" && multiEff){
+      if(multi){
+        const s0 = sents[0].trim(), resto = sents.slice(1).join(" ").trim();
+        txt = s0 + " Un attimo — scusi, dicevo che " + primaMinuscola(resto);
+      } else {
+        const head = clausole[0].trim().replace(/[.!?]+$/, "");
+        const resto = clausole.slice(1).join(", ").trim();
+        txt = primaMaiuscola(head) + ". Un attimo — scusi, dicevo che " + primaMinuscola(resto);
+      }
+    }
+    return { testo: txt, situazione: (sit === "passatelefono" || sit === "interrompe") && !multiEff ? "normale" : sit };
+  }
+  function applicaRealismoTelef(coreTxt, tipo, evento, profilo, tono, voceId, comportamento){
+    const ap = sceltaApertura(tipo, evento, profilo, tono, voceId, evento.nuc, coreTxt, comportamento);
+    const sit = applicaSituazione(coreTxt, tipo, evento, profilo, tono, voceId, comportamento);
+    return { testo: ((ap.testo ? ap.testo + " " : "") + sit.testo).trim(), situazione: sit.situazione, apertura: ap.modo, ambiguita: ap.modo === "vaga" };
+  }
+  function evoluzioneEvento(tipo, evento, profilo, nucleo, coreTxt, comportamento){
+    const nd = evento.desc, f = evento.firma;
+    const pz = (tipo && tipo.pz) || 0;
+    const inCore = String(coreTxt || "").toLowerCase();
+    const cands = [];
+    if(pz >= 2 && /ferit|coinvolt/.test(nd) && !/altro ferito/.test(inCore))
+      cands.push({ id: "feriti_emergono", w: 10, testo: pickLibero(["Aspetti — adesso vedo che c'è anche un altro ferito.", "Ah, adesso vedo bene: c'è un altro ferito."]) });
+    if(pz === 1 && /ferit/.test(nd) && !/ferit/.test(inCore) && profilo !== "passante" && profilo !== "operatore")
+      cands.push({ id: "ferito_si_nota", w: 8, testo: "Aspetti, adesso vedo anche il ferito." });
+    if(/incastrat|intrappolat|bloccat/.test(nd) && !/incastrat|intrappolat/.test(inCore) && profilo !== "operatore")
+      cands.push({ id: "intrappolato", w: 10, testo: pickLibero(["Adesso mi accorgo anche che è incastrato e non riesce a liberarsi.", "Aspetti, ora vedo che è bloccato lì e non si libera da solo."]) });
+    if(/(gas|metano|gpl)/.test(nd) && !/odore di gas/.test(inCore))
+      cands.push({ id: "pericolo_gas", w: 9, testo: "Aspetti — attenzione: qui c'è odore di gas." });
+    if(/cavi elettrici|traliccio|elettrodotto/.test(nd) && !/cavi/.test(inCore))
+      cands.push({ id: "pericolo_cavi", w: 9, testo: "Attenzione, ci sono dei cavi elettrici per terra." });
+    if(/incendio|fiamme/.test(nd) && !/fumo/.test(inCore))
+      cands.push({ id: "fumo_si_allarga", w: 8, testo: "Adesso vedo anche che il fumo si sta allargando." });
+    if(profilo !== "passante" && profilo !== "operatore" && /(respira|cosciente|parla|migliora|si riprende)/.test(nd) && !/(arresto|non respira|incosciente|non risponde)/.test(nd) && !/non risponde/.test(inCore))
+      cands.push({ id: "meno_grave", w: 9, testo: pickLibero(["Forse è meno grave di quanto sembra: respira e mi risponde.", "Mi risponde e respira, forse non è così grave come sembra."]) });
+    if(profilo !== "passante" && profilo !== "operatore" && /non respira/.test(nd) && !/respira/.test(inCore))
+      cands.push({ id: "non_respira_piu", w: 10, testo: "Aspetti, non respira più." });
+    else if(profilo !== "passante" && profilo !== "operatore" && /incosciente|non risponde|svenuto/.test(nd) && !/non risponde/.test(inCore))
+      cands.push({ id: "non_risponde", w: 9, testo: /pallid/.test(nd) ? "Adesso vedo che è pallidissimo e non mi risponde." : "Adesso non mi risponde più." });
+    if(comportamento === "collaborativo"){
+      const lt = luogoTerritorio(tipo, evento);
+      if(lt && !f.luogoPreciso && inCore.indexOf(lt) < 0)
+        cands.push({ id: "dettaglio_luogo", w: 12, testo: "Il punto esatto è proprio " + lt + "." });
+    }
+    if(!cands.length) return null;
+    const p = comportamento === "collaborativo" ? 0.62 : 0.36;
+    if(Math.random() > p) return null;
+    let tot = 0; for(const c of cands) tot += c.w;
+    let r = Math.random() * tot;
+    for(const c of cands){ r -= c.w; if(r <= 0) return c; }
+    return cands[cands.length - 1];
+  }
   // Composizione (architettura A→B→C): evento completo → profilo con
   // ambito di conoscenza → dialogo che parte dal fatto. Nessun blocco
   // intercambiabile: niente apertura di repertorio, niente scena
@@ -69279,18 +69516,36 @@ window.COEUSIM = (() => {
     // sola, funzionale, mai a raffica insieme ad aperture/chiusure
     if(!relay && livello < 2 && (tono === "panico" || tono === "agitato") && !/(fate presto|correte|venite|sbrigatevi|vi prego|aiuto)/i.test(coreTxt) && Math.random() < 0.7)
       coreTxt = coreTxt + " Fate presto.";
+    // REALISMO AVANZATO: comportamento, punto di vista, evoluzione
+    // ancorata in coda, poi apertura/situazione (solo livelli pieni;
+    // ai livelli di ripiego la telefonata torna pulita e diretta).
+    const comportamento = relay ? "collaborativo" : comportamentoDi(voce.id, tono);
+    const puntoVista = relay ? "operatore di altro servizio" : puntoVistaDi(tipo, evento, profilo, voce.id, nucleo);
+    let evoluzioneId = null;
+    if(!relay && livello < 2){
+      const ev = evoluzioneEvento(tipo, evento, profilo, nucleo, coreTxt, comportamento);
+      if(ev){ coreTxt = conPunto(coreTxt + " " + ev.testo); evoluzioneId = ev.id; }
+    }
+    let realMeta = { situazione: "normale", apertura: relay ? "relay_ente" : "diretto", ambiguita: false };
+    if(!relay && livello <= 1){
+      const rea = applicaRealismoTelef(coreTxt, tipo, evento, profilo, tono, voce.id, comportamento);
+      if(rea.apertura === "richiesta") coreTxt = conPunto(coreTxt.replace(/\s*Fate presto\.$/i, ""));
+      coreTxt = rea.testo;
+      realMeta = rea;
+    }
     let dialogo;
     if(relay){
       const poolEnte = ente === "115" ? DIAL_115 : ente === "113" ? DIAL_113 : DIAL_112;
       const A = frPick("aper", poolEnte, 10);
       voceId = "ente"; tono = "preciso";
       dialogo = A + " " + coreTxt;
-      return { dialogo: dialogo.replace(/[«»]/g, ""), muta:false, voce: voceId, tono: tono, lunghezza: lunghezza, nucleo: nucleo, frammenti:[nucleo], scena: luogoIntegrato, profilo: "operatore", sconosciute: sconosciute };
+      return { dialogo: dialogo.replace(/[«»]/g, ""), muta:false, voce: voceId, tono: tono, lunghezza: lunghezza, nucleo: nucleo, frammenti:[nucleo], scena: luogoIntegrato, profilo: "operatore", sconosciute: sconosciute, situazione: "normale", apertura: "relay_ente", comportamento: "collaborativo", ambiguita: false, evoluzione: null, puntoVista: "operatore di altro servizio" };
     }
     dialogo = coreTxt;
-    // esitazione minima, solo per i toni confusi: una particella, non una frase di repertorio
-    if(livello < 1 && tono === "confuso" && Math.random() < 0.35) dialogo = "Eh... " + primaMinuscola(dialogo);
-    return { dialogo: dialogo.replace(/[«»]/g, ""), muta:false, voce: voceId, tono: tono, lunghezza: lunghezza, nucleo: nucleo, frammenti:[nucleo], scena: luogoIntegrato, profilo: profilo, sconosciute: sconosciute };
+    // esitazione minima, solo per i toni confusi e senza strato realismo:
+    // una particella, non una frase di repertorio
+    if(livello < 1 && tono === "confuso" && realMeta.situazione === "normale" && realMeta.apertura === "diretto" && Math.random() < 0.35) dialogo = "Eh... " + primaMinuscola(dialogo);
+    return { dialogo: dialogo.replace(/[«»]/g, ""), muta:false, voce: voceId, tono: tono, lunghezza: lunghezza, nucleo: nucleo, frammenti:[nucleo], scena: luogoIntegrato, profilo: profilo, sconosciute: sconosciute, situazione: realMeta.situazione, apertura: realMeta.apertura, comportamento: comportamento, ambiguita: !!realMeta.ambiguita, evoluzione: evoluzioneId, puntoVista: puntoVista };
   }
 
   // ---------- CONTROLLO QUALITATIVO TELEFONATE (26 dic 2026) ----------
@@ -69497,7 +69752,7 @@ window.COEUSIM = (() => {
     // struttura di apertura distintiva gia usata nelle telefonate recenti
     {
       const keyA = (firmaDialogo(esito).aperturaKey || "");
-      const generica = /^(c è un|c è una|c è uno|c è stata|c è stato|c è successo|ci sono|sono in|sono alla|sono allo|sono al|eh\b|una persona|un uomo|una donna)/.test(keyA);
+      const generica = /^(c è un|c è una|c è uno|c è stata|c è stato|c è successo|ci sono|sono in|sono alla|sono allo|sono al|eh\b|una persona|un uomo|una donna|pronto|scusi|senta)/.test(keyA);
       const ripAper = memDialoghi.slice(-8).filter(mm => mm.aperturaKey === keyA && mm.tipoNome && mm.tipoNome !== ((tipo || {}).nome || ""));
       if(keyA && !generica && ripAper.length) prob.push("struttura di apertura ripetuta di recente");
     }
@@ -69603,6 +69858,8 @@ window.COEUSIM = (() => {
     const voce = (call.chiamante && call.chiamante.voce) || "";
     const esita = (voce === "anziano") ? "Eh... " : "";
     if(qid === "luogo"){
+      if((call.chiamante || {}).situazione === "nosdove")
+        return "Eh... non so il nome preciso del posto, sono da queste parti, comune di " + call.comune + ". Se non mi trovate richiamate questo numero.";
       const scRaw = scenaCoerente(tipo, call.nucleo || "");
       const sc = scRaw ? primaMinuscola(scRaw.replace(/^Siamo\s+/i, "")) : "qui sul posto";
       return esita + "siamo " + sc + " — " + call.indirizzo + ", " + call.comune + " (" + call.prov + "). Se non ci trovate richiamate questo numero.";
@@ -70449,7 +70706,7 @@ window.COEUSIM = (() => {
       maxi: !!maxi, manv: !!manv,
       truePrio: prio,      // VERA priorità (nascosta: il tipo vero si rivela alla chiusura)
       emoji: tipo.emoji,
-      dialogo: vest.dialogo, muta: vest.muta, narrativaVera: true, chiamante: {voce: vest.voce, tono: vest.tono, lunghezza: vest.lunghezza, profilo: vest.profilo}, nucleo: vest.nucleo, sconosciute: vest.sconosciute || [],
+      dialogo: vest.dialogo, muta: vest.muta, narrativaVera: true, chiamante: {voce: vest.voce, tono: vest.tono, lunghezza: vest.lunghezza, profilo: vest.profilo, situazione: vest.situazione, apertura: vest.apertura, comportamento: vest.comportamento, ambiguita: vest.ambiguita, evoluzione: vest.evoluzione, puntoVista: vest.puntoVista}, nucleo: vest.nucleo, sconosciute: vest.sconosciute || [],
       lat: iLat, lng: iLng,
       accLa: ferroRef?ferroRef.accLa:iLat, accLng: ferroRef?ferroRef.accLng:iLng, // i mezzi vanno all'accesso, mai sui binari
       indirizzo,
@@ -70650,7 +70907,7 @@ window.COEUSIM = (() => {
       tel: "3" + rndi(20,99) + " " + rndi(100,999) + " " + rndi(1000,9999),
       ente: ente2,
       visto: visto2,
-      dialogo: vest2.dialogo, muta: vest2.muta, narrativaVera: true, chiamante: {voce: vest2.voce, tono: vest2.tono, lunghezza: vest2.lunghezza, profilo: vest2.profilo}, nucleo: vest2.nucleo, sconosciute: vest2.sconosciute || [],
+      dialogo: vest2.dialogo, muta: vest2.muta, narrativaVera: true, chiamante: {voce: vest2.voce, tono: vest2.tono, lunghezza: vest2.lunghezza, profilo: vest2.profilo, situazione: vest2.situazione, apertura: vest2.apertura, comportamento: vest2.comportamento, ambiguita: vest2.ambiguita, evoluzione: vest2.evoluzione, puntoVista: vest2.puntoVista}, nucleo: vest2.nucleo, sconosciute: vest2.sconosciute || [],
       lat, lng, indirizzo: ind2, viaClick: via,
       accLa: accLa2, accLng: accLng2,
       comune: best.n, prov: best.p, vvf: !!tipo.vvf,
@@ -70664,7 +70921,7 @@ window.COEUSIM = (() => {
     // recente si rigenerano parole e dettagli (mai duplicati: nulla di pubblicato)
     for(let k=0; k<8 && dialogoRipetuto(b.dialogo); k++){
       const vv2 = vesteChiamata(tipo, ente2);
-      b.dialogo = vv2.dialogo; b.muta = vv2.muta; b.narrativaVera = true; b.chiamante = {voce: vv2.voce, tono: vv2.tono, lunghezza: vv2.lunghezza}; b.nucleo = vv2.nucleo;
+      b.dialogo = vv2.dialogo; b.muta = vv2.muta; b.narrativaVera = true; b.chiamante = {voce: vv2.voce, tono: vv2.tono, lunghezza: vv2.lunghezza, profilo: vv2.profilo, situazione: vv2.situazione, apertura: vv2.apertura, comportamento: vv2.comportamento, ambiguita: vv2.ambiguita, evoluzione: vv2.evoluzione, puntoVista: vv2.puntoVista}; b.nucleo = vv2.nucleo;
       const vs2 = osservazioniScena(tipo, pre2.pazienti, z2, {ignoti: pre2.pazIgnoti, verifica: pre2.pazDaVerificare, nascosti: pre2.pazientiNascosti.length});
       if(pz2.evac>0) vs2.push("c'è gente che sta evacuando il palazzo");
       b.visto = vs2;
@@ -70971,14 +71228,14 @@ function stormTick(dtGameMin){
          if (!call.answered){
             // squilla stile LSTSim: ora + "Nuova telefonata." + Rispondi (il motivo NON si vede)
             div.innerHTML = `
-              <div class="callLST"><span class="callTime">${hhmmss(call.t0)}</span><span class="opTag ${call.prop==="IA"?"opIA":"opIO"}" title="La segue: ${call.prop==="IA"?"il collega IA":"TU"}">${call.prop==="IA"?"IA":"TU"}</span><span class="callText">Nuova telefonata.</span><button class="lstBtn small primary" data-act="ans">Rispondi</button><button class="lstBtn small" data-act="map" title="Mostra su mappa">🗺️</button><button class="lstBtn small" data-act="ref" title="Rifiuta">✖</button></div>`;
+              <div class="callLST"><span class="callTime">${hhmmss(call.t0)}</span><span class="callText">Nuova telefonata.</span><button class="lstBtn small primary" data-act="ans">Rispondi</button><button class="lstBtn small" data-act="map" title="Mostra su mappa">🗺️</button><button class="lstBtn small" data-act="ref" title="Rifiuta">✖</button></div>`;
             div.querySelector('[data-act="ans"]').onclick = ()=>{ call.answered = true; call.tAns = statClock; if(!(call.maxi||call.manv)) logRadio(call.vvf ? `☎️ In linea con ${call.comune} (${call.prov}) — intervento VVF, prendi in carico` : `☎️ In linea con ${call.comune} (${call.prov}) — ascolta e classifica`); programmaSecondaSegnalazione(call); renderCalls(); }; // tAns = orario risposta (statistiche), era log() ora logRadio
             div.querySelector('[data-act="map"]').onclick = ()=>{ highlightCall = call.callId; if(map) map.panTo([call.lat,call.lng]); renderCalls(); };
             div.querySelector('[data-act="ref"]').onclick = ()=>rifiutaChiamata(call.callId);
           } else {
            // il richiedente parla: incarico in finestra separata (mezzi + codice)
    div.innerHTML = `
-             <div class="intTop"><b>☎️ In linea</b><span class="opTag ${call.prop==="IA"?"opIA":"opIO"}" title="La segue: ${call.prop==="IA"?"il collega IA":"TU"}">${call.prop==="IA"?"IA":"TU"}</span><span class="cod">${hhmm(call.t0)}</span></div>
+             <div class="intTop"><b>☎️ In linea</b><span class="cod">${hhmm(call.t0)}</span></div>
              <div class="intAddr">📍 ${luogoIV(call,true)}</div>
              <div class="dialogo">${call.dialogo}</div>
              ${(!call.seconda && modoVVF && window.COEUVVF) ? window.COEUVVF.domandeHTML(call) : ""}
@@ -74890,10 +75147,10 @@ function stormTick(dtGameMin){
       const pulse = iv.stato==="attesa" ? " pulse" : "";
       const mk = L.marker([iv.lat,iv.lng],{
         icon: L.divIcon({className:'intIcon',
-          html:`<div class="intPin${pulse}${iv.prop==="IA"?" intPinIA":""}" title="Operatore: ${iv.prop==="IA"?"collega IA":"TU"}">${pinSVG(iv)}</div>`,
+          html:`<div class="intPin${pulse}">${pinSVG(iv)}</div>`,
           iconSize:[26,32], iconAnchor:[13,30]})
       });
-      mk.bindTooltip(`${luogoIV(iv,false)}<br>Stato: ${iv.stato} — ${iv.prop==="IA"?"collega IA":"TU"}`);
+      mk.bindTooltip(`${luogoIV(iv,false)}<br>Stato: ${iv.stato}`);
       mk.on('click', ()=>{ openIntervento(iv.id); });
       mk.addTo(layerInterventi);
       markersInt.set(iv.id, mk);
@@ -74977,10 +75234,10 @@ function stormTick(dtGameMin){
         div.className = "intRow" + (iv.id===selectedId?" sel":"");
         div.id = "introw-" + iv.id;
        const badge = iv.prio>0 ? `<span class="prioDot" style="background:${prioColor(iv.prio)}"></span>` : `<span title="Senza codice — VVF">🚒</span>`;
-       const opTag = `<span class="opTag ${iv.prop==="IA"?"opIA":"opIO"}" title="Operatore: ${iv.prop==="IA"?"collega IA":"TU"}">${iv.prop==="IA"?"IA":"TU"}</span>`;
+       const opTag = ``;
         const hList = [...new Set(iv.mezziIds.map(c=>mezzi.find(x=>x.codice===c)).filter(m=>m&&m.ospedale&&(m.stato==="trasporto"||m.stato==="ospedale")).map(m=>ospShort(m.ospedale)+codQuadPaz(iv,(m.pazIdx!=null?m.pazIdx:m.affido))))];
         div.innerHTML = badge + opTag + `<span style="flex:1;min-width:0">📍 ${luogoIV(iv,true)}${hList.length?`<div class="intH">${hList.join(" · ")}</div>`:""}</span><span class="caret">${iv.id===selectedId?"▾":"▸"}</span>`;
-        div.title=`#${iv.id} — ${statoLabel(iv.stato)} — operatore ${iv.prop==="IA"?"IA":"TU"} — ${iv.mezziIds.map(c=>nomem(mezzi.find(x=>x.codice===c))).join(", ")||"nessun mezzo"}`;
+        div.title=`#${iv.id} — ${statoLabel(iv.stato)} — ${iv.mezziIds.map(c=>nomem(mezzi.find(x=>x.codice===c))).join(", ")||"nessun mezzo"}`;
         div.onclick = ()=>selectIntervento(iv.id);
         frag.appendChild(div);
         if(iv.id===selectedId){
@@ -75333,409 +75590,34 @@ function stormTick(dtGameMin){
     }catch(e){}
   }
 
-  // ---------- DOPPIO OPERATORE: TU + collega IA ----------
-  // Secondo operatore autonomo nella stessa centrale: riceve missioni proprie,
-  // risponde, classifica e invia i mezzi con le funzioni reali (accettaChiamata,
-  // assegnaMezzo, rientraMezzo), chiede rinforzi, richiama VVF/CNSAS a scena
-  // esaurita e chiude con le regole esistenti. Niente motore separato: stesso
-  // parco mezzi, stesse missioni, stesso stato condiviso. La chat dedicata
-  // vive in dopChat; il pannello la legge via dopStato().
-  const DOP_MAX = 4; // missioni aperte oltre le quali l'IA segnala sovraccarico
-  let dopAssegn = "bilanciata"; // solo-tu|casuale|bilanciata|carico|manuale
-  let dopModo = "autonoma";     // autonoma|collaborativa|pausa
-  let dopChat = [];             // {t, da:"IA"|"TU", txt}
-  let dopRich = [];             // richieste pendenti {id, kind, ivId, codici, testo, t0, scad}
-  let dopSeq = 1;
-  let dopTimer = 0;
-  let dopForceNext = null;      // "IA": la prossima chiamata va all'IA
+  // ---------- DOPPIO OPERATORE RIMOSSO (27 dic 2026) ----------
+  // Il collega IA e' stato rimosso su richiesta dell'utente: tutte le
+  // chiamate sono dell'operatore (prop "IO"), nessun secondo operatore
+  // risponde, classifica o invia. Restano solo stub inerti con gli stessi
+  // nomi usati dai punti di chiamata storici, cosi' nessun riferimento
+  // esistente si rompe; pulsante e pannello sono stati tolti da index.html
+  // e src/doppio-operatore.js non viene piu' caricato.
+  let dopAssegn = "solo-tu";
+  let dopModo = "pausa";
   let dopNonLetti = 0;
-  let dopWarnMezzi = false;
-  let dopUltDomanda = -999;
-  function dopNuoveStats(){ return {ass:0, chiuse:0, tempo:0, mezzi:{}, rinforzi:0, crit:0}; }
-  let dopStats = {IO:dopNuoveStats(), IA:dopNuoveStats()};
-  function dopProp(iv){ return (iv && iv.prop==="IA") ? "IA" : "IO"; }
-  function dopAperti(prop){ return interventi.filter(iv=>iv.stato!=="chiuso" && dopProp(iv)===prop); }
-  function dopPazAttivi(iv){ let n=0; for(let k=0;k<(iv.pazienti||[]).length;k++) if(pazAttivo(iv,k)) n++; return n; }
-  function dopDaMin(t){ return ((clockMin - t)+1440)%1440; }
-  function dopCarico(prop){
-    const ap = dopAperti(prop);
-    let paz=0, mz=0;
-    const ids = {};
-    for(const iv of ap){ ids[iv.id]=1; paz+=dopPazAttivi(iv); }
-    for(const m of mezzi) if(m.interventoId!=null && ids[m.interventoId]) mz++;
-    return {missioni:ap.length, pazienti:paz, mezzi:mz};
-  }
-  function dopPesoCarico(prop){ const c=dopCarico(prop); return c.missioni*2+c.pazienti+c.mezzi; }
-  function dopChatAdd(da, txt){
-    dopChat.push({t:Math.round(clockMin), da, txt});
-    if(dopChat.length>80) dopChat.splice(0, dopChat.length-80);
-    if(da==="IA") dopNonLetti++;
-    try{ if(window.COEUDOP) COEUDOP.ping(); }catch(_){}
-  }
-  // punto di pubblicazione: ogni nuova chiamata riceve il proprietario operativo
-  function dopAssegnaCall(call, forza){
-    if(modoVVF){ call.prop = "IO"; return "IO"; } // centrale VVF: niente collega IA
-    let p = "IO";
-    const modo = dopModo==="pausa" ? "solo-tu" : (forza || dopForceNext || dopAssegn);
-    dopForceNext = null;
-    if(modo==="casuale") p = Math.random()<0.5 ? "IA" : "IO";
-    else if(modo==="bilanciata"){
-      const a=dopAperti("IA").length, b=dopAperti("IO").length;
-      p = a<b ? "IA" : b<a ? "IO" : (Math.random()<0.5?"IA":"IO");
-    }
-    else if(modo==="carico"){
-      const a=dopPesoCarico("IA"), b=dopPesoCarico("IO");
-      p = a<b ? "IA" : b<a ? "IO" : (Math.random()<0.5?"IA":"IO");
-    }
-    else if(modo==="IA") p = "IA"; // chiamata forzata al collega (pannello/chat)
-    // solo-tu e manuale: resta IO (in manuale si passa con i tasti Trasferisci)
-    call.prop = p;
-    if(p==="IA" && dopModo!=="pausa") call.iaT = clockMin + rnd(1,3); // il collega risponde dopo 1-3 game-min
-    return p;
-  }
-  function dopRispondi(call){
-    call.answered = true; call.iaPresa = true; call.tAns = statClock;
-    if(!(call.maxi||call.manv)) logRadio(call.vvf ? `☎️ In linea con ${call.comune} (${call.prov}) — intervento VVF, prendo in carico` : `☎️ In linea con ${call.comune} (${call.prov}) — ascolto e classifico`);
-    dopChatAdd("IA", `Ho preso la chiamata di <b>${call.comune}</b>, ci penso io 👍`);
-    renderCalls();
-  }
-  function dopCodice(call){
-    if(call.vvf) return "VVF"; // le VVF restano senza codice, come da prassi
-    const p = call.truePrio;
-    return p===1?"R":p===2?"G":p===3?"V":"B";
-  }
-  function dopViciniVVF(lat,lng){
-    let best=null, bd=1e9;
-    const lib = mezziDisponibili(null,"VVF").filter(m=>m.tipo!=="ELI");
-    const pool = lib.length ? lib : mezziDisponibili(null,"VVF");
-    for(const m of pool){ const d=haversineKm(lat,lng,m.lat,m.lng); if(d<bd){ bd=d; best=m; } }
-    return best;
-  }
-  function dopLiberoTrasporto(lat,lng){
-    let best=null, bd=1e9;
-    for(const m of mezziDisponibili(null,"118")){
-      if(!m.trasporto || m.tipo==="CNSAS" || m.tipo==="PMA") continue;
-      const d=haversineKm(lat,lng,m.lat,m.lng);
-      if(d<bd){ bd=d; best=m; }
-    }
-    return best;
-  }
-  function dopAvanzato(lat,lng){
-    return nearestMezzo(lat,lng,"MSA","118") || nearestMezzo(lat,lng,"AUTOMEDICA","118") || nearestMezzo(lat,lng,"ELI","118");
-  }
-  // scelta mezzi dell'IA: stessi criteri della checklist (più vicini per categoria),
-  // fabbisogno del tipo + 1 ambulanza per paziente noto (il conteggio si vede alla
-  // risposta, la salute resta nascosta come per l'operatore umano)
-  function dopScegliMezzi(call){
-    const out = [];
-    const prendi = (mz)=>{ if(mz && out.indexOf(mz.codice)<0 && out.length<6){ out.push(mz.codice); return true; } return false; };
-    const lat = call.lat, lng = call.lng;
-    const ric = call.richiesti||{};
-    if(call.vvf){
-      const v = dopViciniVVF(lat,lng);
-      if(v) prendi(v);
-      const nP = ((call.pazienti||[]).filter(x=>x!=null)).length;
-      for(let i=0;i<nP;i++){ const mz = nearestMezzo(lat,lng,"MSB","118") || dopLiberoTrasporto(lat,lng); if(!prendi(mz)) break; }
-      return out;
-    }
-    for(const k of ["MSA","AUTOMEDICA","ELI"]){
-      const n = ric[k]||0;
-      for(let i=0;i<n;i++){
-        const mz = k==="MSA" ? dopAvanzato(lat,lng) : k==="AUTOMEDICA" ? (nearestMezzo(lat,lng,"AUTOMEDICA","118")||nearestMezzo(lat,lng,"MSA","118")) : nearestMezzo(lat,lng,"ELI","118");
-        if(!prendi(mz)) break;
-      }
-    }
-    if(ric.VVF>0){ for(let i=0;i<ric.VVF;i++){ if(!prendi(dopViciniVVF(lat,lng))) break; } }
-    const nNoti = ((call.pazienti||[]).filter(x=>x!=null)).length;
-    const needMSB = Math.max(ric.MSB||0, call.trasporto ? nNoti : 0);
-    for(let i=0;i<needMSB;i++){ const mz = nearestMezzo(lat,lng,"MSB","118") || dopLiberoTrasporto(lat,lng); if(!prendi(mz)) break; }
-    if(!out.length){
-      const needTot = Object.keys(ric).reduce((a,k)=>a+(ric[k]||0),0);
-      if(needTot>0 || nNoti>0 || call.trasporto){ const mz = nearestMezzo(lat,lng,null,"118"); prendi(mz); }
-    }
-    return out;
-  }
-  function dopCrea(call){
-    const cod = dopCodice(call);
-    const mz = dopScegliMezzi(call);
-    const ok = accettaChiamata(call.callId, cod, mz, null, "IA");
-    if(ok){
-      const iv = interventi.find(x=>x.callId===call.callId);
-      const nomi = mz.slice(0,3).map(c=>{ const m=mezzi.find(x=>x.codice===c); return m?nomem(m):c; }).join(", ");
-      dopChatAdd("IA", iv ? `Ho creato l'intervento a <b>${iv.comune}</b>${nomi?" — ho inviato "+nomi:" (nessun mezzo libero, riprovo appena si libera qualcosa)"} 👍` : "Ho creato l'intervento 👍");
-    }
-    return ok;
-  }
-  // --- rinforzi post-report: l'IA legge gli stessi fabbisogni dell'operatore ---
-  function dopChiediInvio(iv, codici, cosa){
-    if(dopRich.some(r=>r.kind==="invio" && r.ivId===iv.id)) return;
-    const nomi = codici.map(c=>{ const m=mezzi.find(x=>x.codice===c); return m?nomem(m):c; }).join(", ");
-    dopRich.push({id:dopSeq++, kind:"invio", ivId:iv.id, codici:codici.slice(), testo:`A <b>${iv.comune}</b> serve ${cosa}: mando ${nomi}?`, t0:clockMin, scad:clockMin+12});
-    dopChatAdd("IA", `A <b>${iv.comune}</b> serve ${cosa} — ti ho lasciato la richiesta nel pannello 👆`);
-  }
-  function dopBig(iv){ return (iv.pazienti||[]).length>=5; }
-  function dopServeMSA(iv){
-    const bis = msaInAttesa(iv);
-    if(!bis.length) return false;
-    const inArrivo = mezzi.some(m=>m.interventoId===iv.id && m.stato==="viaggio" && isAvanzato(m));
-    if(inArrivo) return false;
-    const mz = dopAvanzato(iv.lat, iv.lng);
-    if(!mz) return false; // niente libero: resta in attesa (l'overload lo segnala)
-    if(dopModo==="collaborativa" && dopBig(iv) && !(iv._collabKo>clockMin)){ dopChiediInvio(iv, [mz.codice], "un medicalizzato"); return true; }
-    assegnaMezzo(mz.codice, iv.id, true);
-    dopChatAdd("IA", `Ho inviato <b>${nomem(mz)}</b> a <b>${iv.comune}</b> (supporto medicalizzato) 🚑`);
-    return true;
-  }
-  function dopServeAmbulanze(iv){
-    if(!iv.trasporto) return false;
-    ensureSupporti(iv);
-    const ric = (iv.supporti && iv.supporti.ALTRO && iv.supporti.ALTRO.richiesti)||0;
-    if(!ric) return false;
-    let trasp = 0;
-    for(const c of iv.mezziIds){ const m = mezzi.find(x=>x.codice===c); if(m && m.trasporto && m.interventoId===iv.id) trasp++; }
-    if(trasp >= ric) return false;
-    const mz = nearestMezzo(iv.lat,iv.lng,"MSB","118") || dopLiberoTrasporto(iv.lat,iv.lng);
-    if(!mz) return false;
-    if(dopModo==="collaborativa" && dopBig(iv) && !(iv._collabKo>clockMin)){ dopChiediInvio(iv, [mz.codice], "un'altra ambulanza"); return true; }
-    assegnaMezzo(mz.codice, iv.id, true);
-    dopChatAdd("IA", `Ho inviato <b>${nomem(mz)}</b> a <b>${iv.comune}</b> (serve un'altra ambulanza) 🚑`);
-    return true;
-  }
-  function dopServeVVF(iv){
-    ensureSupporti(iv);
-    const ric = (iv.supporti && iv.supporti.VVF && iv.supporti.VVF.richiesti)||0;
-    if(!ric) return false;
-    const has = (iv.mezziIds||[]).some(c=>{ const m=mezzi.find(x=>x.codice===c); return m && m.corpo==="VVF" && m.interventoId===iv.id && m.stato!=="rientro"; });
-    if(has) return false;
-    const mz = dopViciniVVF(iv.lat, iv.lng);
-    if(!mz) return false;
-    if(dopModo==="collaborativa" && dopBig(iv) && !(iv._collabKo>clockMin)){ dopChiediInvio(iv, [mz.codice], "i Vigili del Fuoco"); return true; }
-    assegnaMezzo(mz.codice, iv.id, true);
-    dopChatAdd("IA", `Ho inviato <b>${nomem(mz)}</b> a <b>${iv.comune}</b> 🚒`);
-    return true;
-  }
-  function dopRinforzi(){
-    // priorità coerente: prima i codici gravi, poi i più vecchi
-    const mie = dopAperti("IA").filter(iv=>iv.reportFatto).sort((a,b)=>((a.prio||5)-(b.prio||5)) || (a.t0-b.t0));
-    for(const iv of mie){
-      if(iv.stato==="chiuso") continue;
-      if(dopServeMSA(iv)) continue; // una sola azione per missione per giro
-      if(dopServeAmbulanze(iv)) continue;
-      if(dopServeVVF(iv)) continue;
-    }
-    // missioni create senza mezzi (nessuno libero alla creazione): riprova l'invio
-    for(const iv of dopAperti("IA")){
-      if(iv.reportFatto || iv.mezziIds.length>0) continue;
-      if(dopDaMin(iv.t0) < 2) continue;
-      const mz = dopScegliMezzi({lat:iv.lat, lng:iv.lng, vvf:iv.vvf, richiesti:iv.richiesti, trasporto:iv.trasporto, pazienti:(iv.pazienti||[])});
-      if(mz.length && iv.stato!=="chiuso"){
-        for(const c of mz) assegnaMezzo(c, iv.id, true);
-        const m0 = mezzi.find(m=>m.codice===mz[0]);
-        dopChatAdd("IA", `Si è liberato <b>${m0?nomem(m0):mz[0]}</b>: lo mando a <b>${iv.comune}</b> 👍`);
-      }
-    }
-  }
-  // VVF/CNSAS a scena esaurita: li richiama (i 118 rientrano da soli col motore)
-  function dopRichiama(){
-    for(const iv of dopAperti("IA")){
-      if(!iv.vvf) continue;
-      if(!(iv.reportFatto||iv.valutato)) continue;
-      if(iv.fuoco && !iv.fuoco.spento) continue;
-      if(pazientiInSospeso(iv)>0) continue;
-      if(iv.pazDaVerificare) continue;
-      if((iv.daTrasportare||0)>0) continue;
-      if(dopDaMin(iv.t0) < Math.max(8, iv.durata||0)) continue;
-      const sul = mezzi.filter(m=>m.interventoId===iv.id && m.stato==="sul_posto" && (m.corpo==="VVF"||m.tipo==="CNSAS") && m.tipo!=="ELI");
-      if(!sul.length) continue;
-      for(const m of sul) rientraMezzo(m.codice);
-      dopChatAdd("IA", `Scena esaurita a <b>${iv.comune}</b>: faccio rientrare ${sul.length>1?"le squadre":"la squadra"} ✅`);
-    }
-  }
-  // --- sovraccarico: chiede supporto o propone il trasferimento ---
-  function dopMenoCritica(list){
-    const s = list.slice().sort((a,b)=>((b.prio||5)-(a.prio||5)) || (b.t0-a.t0));
-    return s[0]||null;
-  }
-  function dopSovraccarico(){
-    const mie = dopAperti("IA");
-    if(mie.length>=DOP_MAX && !dopRich.some(r=>r.kind==="via")){
-      const cand = dopMenoCritica(mie.filter(iv=>!(iv._richKoUntil>clockMin)));
-      if(cand){
-        dopRich.push({id:dopSeq++, kind:"via", ivId:cand.id, testo:`Ho <b>${mie.length}</b> missioni aperte 😅 — prendi tu quella di <b>${cand.comune}</b>?`, t0:clockMin, scad:0});
-        dopChatAdd("IA", `Ho troppe missioni (${mie.length}) — ti ho chiesto un passaggio nel pannello 🙏`);
-      }
-    }
-    const tue = dopAperti("IO");
-    if(tue.length>=mie.length+3 && tue.length>=3 && !dopRich.some(r=>r.kind==="prendi") && dopDaMin(dopUltDomanda)>30){
-      const cand = tue.slice().sort((a,b)=>a.t0-b.t0)[0];
-      if(cand && !(cand._richKoUntil>clockMin)){
-        dopRich.push({id:dopSeq++, kind:"prendi", ivId:cand.id, testo:`Vedo che hai <b>${tue.length}</b> missioni — vuoi che prenda io quella di <b>${cand.comune}</b>?`, t0:clockMin, scad:0});
-      }
-    }
-  }
-  // --- chiacchiere operative spontanee (mai fatti di gioco, solo coordinamento) ---
-  function dopSpontanei(){
-    if(dopDaMin(dopUltDomanda)>45){
-      const tue = dopAperti("IO");
-      const mie = dopAperti("IA");
-      if(tue.length && mie.length && Math.random()<0.3){
-        const q = tue[Math.floor(Math.random()*tue.length)];
-        dopChatAdd("IA", `Come procede la tua a <b>${q.comune}</b>? ${mie.length>2?"Io sono un po' sotto pressione qui 😅":"Qui tutto sotto controllo 👍"}`);
-        dopUltDomanda = clockMin;
-      }
-    }
-    const liberi = mezziDisponibili("MSB","118").length;
-    if(liberi<3 && !dopWarnMezzi){
-      dopWarnMezzi = true;
-      dopChatAdd("IA", `Ti segnalo che le ambulanze libere sono rimaste <b>${liberi}</b> — teniamone una di scorta ⚠️`);
-    } else if(liberi>4 && dopWarnMezzi) dopWarnMezzi = false;
-  }
-  function dopScadenze(){
-    for(let i=dopRich.length-1;i>=0;i--){
-      const r = dopRich[i];
-      if(r.kind!=="invio" || !r.scad) continue;
-      if(dopDaMin(r.t0)<12) continue;
-      const iv = interventi.find(x=>x.id===r.ivId);
-      if(iv && iv.stato!=="chiuso"){
-        for(const c of (r.codici||[])){ const m = mezzi.find(x=>x.codice===c); if(m && m.stato==="disponibile") assegnaMezzo(c, iv.id, true); }
-        dopChatAdd("IA", `Nessuna risposta per <b>${iv.comune}</b>: vado io con quello che c'è 👍`);
-      }
-      dopRich.splice(i,1);
-    }
-  }
-  function dopGiro(){
-    dopScadenze();
-    // 1. risposte: solo chiamate IA non ancora prese, senza incarico umano aperto
-    const mieOpen = dopAperti("IA").length;
-    for(const call of chiamate){
-      if(call.prop!=="IA" || call.answered || call.incarico) continue;
-      if(call.iaT==null) call.iaT = clockMin + rnd(1,3);
-      if(dopDaMin(call.t0)<1) continue;
-      if(clockMin < call.iaT && dopDaMin(call.t0)<3) continue;
-      if(mieOpen>=DOP_MAX+2){
-        if(dopDaMin(call.t0)>15){ call.prop="IO"; dopChatAdd("IA", `Non riesco a prendere quella di <b>${call.comune}</b>, lasciala a te 🙏`); renderCalls(); }
-        continue;
-      }
-      dopRispondi(call);
-    }
-    // 2. creazioni: chiamate IA in linea prese dall'IA
-    for(const call of chiamate.slice()){
-      if(call.prop!=="IA" || !call.answered || !call.iaPresa || call.incarico) continue;
-      dopCrea(call);
-    }
-    // 3. rinforzi sulle missioni IA valutate (rossi prima)
-    dopRinforzi();
-    // 4. richiamo VVF/CNSAS a scena esaurita
-    dopRichiama();
-    // 5. sovraccarico e coordinamento
-    dopSovraccarico();
-    dopSpontanei();
-  }
-  function dopTick(dtG){
-    if(dopModo==="pausa") return; // IA in pausa: tutto congelato
-    dopTimer += dtG;
-    if(dopTimer>=1){ dopTimer = 0; dopGiro(); }
-  }
-  // --- trasferimenti e richieste ---
-  function dopTrasferisci(id, to, why){
-    const iv = interventi.find(x=>x.id===id);
-    if(!iv || iv.stato==="chiuso") return false;
-    const from = dopProp(iv);
-    if(from===to) return false;
-    iv.prop = to;
-    for(let i=dopRich.length-1;i>=0;i--){ if(dopRich[i].ivId===id && dopRich[i].kind==="invio") dopRich.splice(i,1); }
-    dopChatAdd(to==="IA"?"IA":"TU", to==="IA" ? `Prendo io quella di <b>${iv.comune}</b> 👍${why?" ("+why+")":""}` : `Quella di <b>${iv.comune}</b> passa a te 👍${why?" ("+why+")":""}`);
-    refreshMarkers(); renderListe();
-    return true;
-  }
-  function dopPassaCall(callId, to){
-    const call = chiamate.find(c=>c.callId===callId);
-    if(!call) return false;
-    if(call.prop===to) return false;
-    call.prop = to;
-    if(to==="IA" && dopModo!=="pausa") call.iaT = clockMin + rnd(1,3);
-    dopChatAdd(to==="IA"?"IA":"TU", to==="IA" ? `Ok, la chiamata di <b>${call.comune}</b> la prendo io 👍` : `La chiamata di <b>${call.comune}</b> resta a te 👍`);
-    renderCalls();
-    return true;
-  }
-  function dopRispondiRichiesta(id, ok){
-    const i = dopRich.findIndex(r=>r.id===id);
-    if(i<0) return false;
-    const r = dopRich.splice(i,1)[0];
-    const iv = interventi.find(x=>x.id===r.ivId);
-    if(!iv || iv.stato==="chiuso") return true;
-    if(r.kind==="invio"){
-      if(ok){
-        let n = 0;
-        for(const c of (r.codici||[])){ const m = mezzi.find(x=>x.codice===c); if(m && m.stato==="disponibile" && assegnaMezzo(c, iv.id, true)) n++; }
-        dopChatAdd("IA", n?`Perfetto, mando ${n>1?"i mezzi":"il mezzo"} a <b>${iv.comune}</b> 👍`:`Accidenti, ${r.codici.length>1?"non sono più liberi":"non è più libero"} — ci penso io appena si libera qualcosa 👍`);
-      } else {
-        iv._collabKo = clockMin+30;
-        dopChatAdd("IA", "Ok, pensaci tu allora 👍");
-      }
-    } else if(r.kind==="via"){
-      if(ok){ dopTrasferisci(iv.id, "IO", "passaggio accettato"); }
-      else { iv._richKoUntil = clockMin+30; dopChatAdd("IA", "Va bene, la tengo io 💪"); }
-    } else if(r.kind==="prendi"){
-      if(ok){ dopTrasferisci(iv.id, "IA", "passaggio accettato"); dopChatAdd("IA", `Prendo io quella di <b>${iv.comune}</b>, staccati pure 👍`); }
-      else { iv._richKoUntil = clockMin+30; dopChatAdd("IA", "Ok, resta a te 👍"); }
-    }
-    try{ if(window.COEUDOP) COEUDOP.render(); }catch(_){}
-    return true;
-  }
-  function dopInvia(txt){
-    const t = String(txt||"").slice(0,140);
-    if(!t.trim()) return false;
-    dopChatAdd("TU", t);
-    const l = t.toLowerCase();
-    if(l.indexOf("prossima")>=0){ dopForceNext = "IA"; dopChatAdd("IA", "Ok, prendo io la prossima chiamata 👍"); }
-    else if(l.indexOf("come va")>=0 || l.indexOf("situazione")>=0){
-      const c = dopCarico("IA");
-      dopChatAdd("IA", c.missioni ? `Ho <b>${c.missioni}</b> missioni (${c.pazienti} pazienti, ${c.mezzi} mezzi impegnati) — ${c.missioni>=DOP_MAX?"sono al limite 😅":"tengo botta 💪"}` : "Tutto tranquillo da questa parte, pronto a dare una mano 👍");
-    }
-    else dopChatAdd("IA", ["Ricevuto 👍","Ok, tengo presente 👍","Perfetto, andiamo avanti così 💪"][Math.floor(Math.random()*3)]);
-    return true;
-  }
-  function dopForzaProssima(){ dopForceNext = "IA"; dopChatAdd("TU", "Prendi tu la prossima 🙏"); dopChatAdd("IA", "Ok, prendo io la prossima chiamata 👍"); }
-  // --- statistiche per operatore ---
-  function dopHookAccetta(iv){ dopStats[dopProp(iv)].ass++; }
-  function dopHookChiudi(iv){
-    const s = dopStats[dopProp(iv)];
-    s.chiuse++;
-    let dt = clockMin - iv.t0; if(dt<0) dt += 1440;
-    s.tempo += Math.max(0, Math.round(dt));
-  }
-  function dopHookAssegna(iv, mz){
-    const s = dopStats[dopProp(iv)];
-    if(mz) s.mezzi[mz.codice] = (s.mezzi[mz.codice]||0)+1;
-    if(iv.gestito || iv.reportFatto) s.rinforzi++; // invii dopo la valutazione = rinforzi
-  }
-  function dopHookMSA(iv){ dopStats[dopProp(iv)].crit++; }
-  function dopResetTurno(){
-    dopRich = []; dopTimer = 0; dopForceNext = null; dopNonLetti = 0;
-    dopWarnMezzi = false; dopUltDomanda = -999;
-    dopStats = {IO:dopNuoveStats(), IA:dopNuoveStats()};
-    for(const iv of interventi) if(iv.prop==null) iv.prop = "IO";
-    try{ if(window.COEUDOP) COEUDOP.render(); }catch(_){}
-  }
-  // --- stato per il pannello ---
-  function dopRiga(iv){
-    return {id:iv.id, comune:iv.comune, prov:iv.prov, prio:iv.prio||0, vvf:!!iv.vvf,
-      stato:iv.stato, statoTx:statoLabel(iv.stato), t0:Math.round(iv.t0),
-      mezzi:(iv.mezziIds||[]).map(c=>{ const m=mezzi.find(x=>x.codice===c); return m?nomem(m):c; }),
-      daTrasp:iv.daTrasportare||0, attesaMSA:!!iv.attesaMSA, valutato:!!iv.valutato};
-  }
-  function dopStato(){
-    const io = dopAperti("IO").map(dopRiga), ia = dopAperti("IA").map(dopRiga);
-    const calls = chiamate.map(c=>({callId:c.callId, comune:c.comune, prov:c.prov, prop:c.prop||"IO", answered:!!c.answered}));
-    const s = {};
-    for(const k of ["IO","IA"]){
-      const d = dopStats[k];
-      s[k] = {ass:d.ass, chiuse:d.chiuse, tempoMedio:d.chiuse?Math.round(d.tempo/d.chiuse):null, mezziN:Object.keys(d.mezzi).length, rinforzi:d.rinforzi, crit:d.crit};
-    }
-    return {assegn:dopAssegn, modo:dopModo, caricoIO:dopCarico("IO"), caricoIA:dopCarico("IA"),
-      io, ia, chiamate:calls, richieste:dopRich.slice(), chat:dopChat.slice(-30), nonLetti:dopNonLetti, stats:s};
-  }
+  function dopAssegnaCall(call, forza){ if(call) call.prop = "IO"; return "IO"; }
+  function dopTick(){}
+  function dopHookAccetta(){}
+  function dopHookAssegna(){}
+  function dopHookChiudi(){}
+  function dopHookMSA(){}
+  function dopChatAdd(){}
+  function dopResetTurno(){}
+  function dopStato(){ return { modo: "pausa", assegnazione: "solo-tu", chat: [], richieste: [], nonLetti: 0 }; }
+  function dopSetAssegnazione(){}
+  function dopSetModo(){}
+  function dopTrasferisci(){}
+  function dopPassaCall(){}
+  function dopRispondiRichiesta(){}
+  function dopInvia(){}
+  function dopForzaProssima(){}
+  function dopSegnaLetti(){ dopNonLetti = 0; }
+
    // ---------- MODALITA CENTRALE: 118 oppure VVF (separata, 118 intatto) ----------
   // VVF: solo TIPI vvf, niente maxi/MANV, niente MSA/118, EMS esterno per i feriti,
   // liste/checklist/assistenza solo VVF, PMA/fasce/doppio-operatore nascosti,
@@ -75752,7 +75634,6 @@ function stormTick(dtGameMin){
       for(const id of ["pmaBtn","fasceBtn"]) { const e = document.getElementById(id); if(e) e.hidden = !!modoVVF; }
       const fp = document.getElementById("fascePanel");
       if(fp){ if(modoVVF){ fp.dataset.pre = fp.hidden ? "1" : "0"; fp.hidden = true; } else if(fp.dataset.pre === "0"){ fp.hidden = false; delete fp.dataset.pre; } }
-      const opB = document.querySelector('[onclick="COEUDOP.open()"]'); if(opB) opB.hidden = !!modoVVF;
       const ov = document.getElementById("modoOverlay"); if(ov) ov.style.display = "none";
       if(map){
         try{
@@ -75788,7 +75669,7 @@ return {
     // centrale VVF (window.COEUVVF): accesso in lettura + UI condivisa
     chiamata(callId){ return chiamate.find(c=>c.callId===callId) || null; },
     domanda(callId,qid){ return domandaOperatore(callId,qid); },
-    telefonataTipo(nome,n){ const t=D().TIPI.find(x=>x.nome===nome); if(!t) return null; const out=[]; for(let i=0;i<(n||5);i++){ const v=vesteChiamata(t,"112"); out.push({dialogo:v.dialogo, voce:v.voce, tono:v.tono, lunghezza:v.lunghezza, nucleo:v.nucleo, profilo:v.profilo, sconosciute:v.sconosciute||[], qualita:v.qualita}); } return out; },
+    telefonataTipo(nome,n){ const t=D().TIPI.find(x=>x.nome===nome); if(!t) return null; const out=[]; for(let i=0;i<(n||5);i++){ const v=vesteChiamata(t,"112"); out.push({dialogo:v.dialogo, voce:v.voce, tono:v.tono, lunghezza:v.lunghezza, nucleo:v.nucleo, profilo:v.profilo, sconosciute:v.sconosciute||[], qualita:v.qualita, situazione:v.situazione||"normale", apertura:v.apertura||"diretto", comportamento:v.comportamento||"", ambiguita:!!v.ambiguita, evoluzione:v.evoluzione||null, puntoVista:v.puntoVista||""}); } return out; },
     forzaSeconda(callId){ const c=chiamate.find(x=>x.callId===callId); return c?programmaSecondaSegnalazione(c,0.05):false; },
     secondeAttese(){ return secondeInAttesa.map(p=>({parentCallId:p.parentCallId, tra:Math.round(p.tra*10)/10})); },
     intervento(id){ return interventi.find(x=>x.id===id) || null; },
@@ -76563,146 +76444,6 @@ window.COEUTOT = (() => {
       }catch(_){}
     },
     render: refresh
-  };
-})();
-
-</script>
-<script>
-/* === src/doppio-operatore.js (inlinato) === */
-// COEUDOP — pannello DOPPIO OPERATORE (TU + collega IA).
-// Solo presentazione: legge COEUSIM.dopStato() e invoca le azioni esposte.
-// Il cervello (assegnazione, risposte, invii, rinforzi) vive in src/app.js.
-window.COEUDOP = (() => {
-  let timer = null, aperto = false;
-  function el(id){ return document.getElementById(id); }
-  function esc(s){ return String(s==null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-  function hhmm(t){ t = Math.round(+t||0); return String(Math.floor(t/60)%24).padStart(2,"0")+":"+String(t%60).padStart(2,"0"); }
-  function prioTx(p){ return p===1?"🔴":p===2?"🟡":p===3?"🟢":p===4?"⚪":"🚒"; }
-  function opPill(p){ return `<span class="opTag ${p==="IA"?"opIA":"opIO"}">${p}</span>`; }
-
-  function open(){
-    const d = el("opDlg"); if(!d) return;
-    aperto = true;
-    try{ if(d.showModal) d.showModal(); }catch(_){}
-    try{ COEUSIM.dopSegnaLetti(); }catch(_){}
-    render();
-    if(timer) clearInterval(timer);
-    timer = setInterval(()=>{ if(aperto) render(); }, 2000);
-  }
-  function close(){
-    const d = el("opDlg"); aperto = false;
-    if(timer){ clearInterval(timer); timer = null; }
-    if(d && d.open) d.close();
-  }
-  function ping(){
-    try{
-      const b = el("opBadge"); if(!b) return;
-      if(aperto){ b.hidden = true; return; }
-      const st = COEUSIM.dopStato();
-      if(st.nonLetti>0){ b.hidden = false; b.textContent = st.nonLetti>9 ? "9+" : st.nonLetti; }
-      else b.hidden = true;
-    }catch(_){}
-  }
-
-  function barra(v, max){
-    const w = max>0 ? Math.min(100, Math.round(v/max*100)) : 0;
-    return `<span class="opBar"><span class="opBarFill" style="width:${w}%"></span></span>`;
-  }
-  function rigaMiss(iv, mia){
-    const flags = [];
-    if(iv.daTrasp>0) flags.push("🏥×"+iv.daTrasp);
-    if(iv.attesaMSA) flags.push("⏳ MSA");
-    if(!iv.valutato) flags.push("🔍 sopralluogo");
-    return `<div class="opRow"><span>${prioTx(iv.prio)}</span>` +
-      `<span style="flex:1"><b>${esc(iv.comune)}</b> <span class="small">(${esc(iv.prov)})</span> ` +
-      `<span class="small">${esc(iv.statoTx)}${iv.mezzi.length ? " · 🚑 "+iv.mezzi.length : ""}</span>` +
-      (flags.length ? ` <span class="small">${flags.join(" · ")}</span>` : "") + `</span>` +
-      `<button class="lstBtn small" onclick="COEUDOP.trasferisci(${iv.id},'${mia ? "IA" : "IO"}')" title="${mia ? "Passa questa missione al collega IA" : "Riprendi tu questa missione"}">${mia ? "→ IA" : "→ TU"}</button></div>`;
-  }
-  function rigaCall(c){
-    const to = c.prop==="IA" ? "IO" : "IA";
-    return `<div class="opRow">${opPill(c.prop)}<span style="flex:1"><b>${esc(c.comune)}</b> <span class="small">(${esc(c.prov)})${c.answered ? " · in linea" : ""}</span></span>` +
-      `<button class="lstBtn small" onclick="COEUDOP.passaCall(${c.callId},'${to}')" title="Cambia operatore">→ ${to}</button></div>`;
-  }
-  function rigaRich(r){
-    let ok = "✅ Ok", no = "✖ No";
-    if(r.kind==="invio"){ ok = "✅ Manda"; no = "✖ Ci penso io"; }
-    else if(r.kind==="via"){ ok = "✅ La prendo io"; no = "✖ Tienila tu"; }
-    else if(r.kind==="prendi"){ ok = "✅ Sì, prendila"; no = "✖ Resta a me"; }
-    return `<div class="opRow"><span style="flex:1">📨 ${r.testo}</span>` +
-      `<button class="lstBtn small primary" onclick="COEUDOP.richiesta(${r.id},1)">${ok}</button>` +
-      `<button class="lstBtn small" onclick="COEUDOP.richiesta(${r.id},0)">${no}</button></div>`;
-  }
-
-  function render(){
-    const box = el("opBody"); if(!box) return;
-    let st = null;
-    try{ st = COEUSIM.dopStato(); }catch(_){ box.innerHTML = '<div class="small">Motore non pronto.</div>'; return; }
-    const inp = el("opInput");
-    const keepV = inp ? inp.value : "", keepF = inp && document.activeElement===inp;
-    const maxC = Math.max(1, st.caricoIO.missioni, st.caricoIA.missioni);
-    const assOpts = [["solo-tu","Solo tu (l'IA non prende nuove)"],["casuale","Casuale"],["bilanciata","Bilanciata (a chi ha meno missioni)"],["carico","Carico di lavoro"],["manuale","Manuale (passi tu con → IA)"]];
-    let h = "";
-    h += `<h4>🎛️ Controlli</h4><div class="opRow"><span style="flex:1">Assegnazione nuove missioni:<br><select id="opAssegn" onchange="COEUDOP.setAssegn(this.value)" style="font:inherit;max-width:100%">` +
-      assOpts.map(o=>`<option value="${o[0]}"${st.assegn===o[0]?" selected":""}>${o[1]}</option>`).join("") + `</select></span></div>`;
-    h += `<div class="opRow"><span style="flex:1">Collega IA:<br>` +
-      [["autonoma","🤖 Autonoma"],["collaborativa","🤝 Collaborativa"],["pausa","⏸️ Pausa"]].map(m=>`<button class="lstBtn small${st.modo===m[0]?" primary":""}" onclick="COEUDOP.setModo('${m[0]}')">${m[1]}</button>`).join(" ") +
-      `</span><button class="lstBtn small" onclick="COEUDOP.prossima()" title="La prossima chiamata la prende l'IA">⏭️ Prossima all'IA</button></div>`;
-    h += `<h4>⚖️ Carico di lavoro</h4>`;
-    h += `<div class="opRow">${opPill("TU")}<span style="flex:1">${st.caricoIO.missioni} missioni · ${st.caricoIO.pazienti} pazienti · ${st.caricoIO.mezzi} mezzi</span>${barra(st.caricoIO.missioni, maxC)}</div>`;
-    h += `<div class="opRow">${opPill("IA")}<span style="flex:1">${st.caricoIA.missioni} missioni · ${st.caricoIA.pazienti} pazienti · ${st.caricoIA.mezzi} mezzi</span>${barra(st.caricoIA.missioni, maxC)}</div>`;
-    h += `<h4>📋 Le mie missioni (${st.io.length})</h4>`;
-    h += st.io.length ? st.io.map(iv=>rigaMiss(iv, true)).join("") : '<div class="small">Nessuna missione tua al momento.</div>';
-    h += `<h4>🤖 Missioni del collega (${st.ia.length})</h4>`;
-    h += st.ia.length ? st.ia.map(iv=>rigaMiss(iv, false)).join("") : '<div class="small">Il collega non ha missioni al momento.</div>';
-    h += `<h4>📞 In coda (${st.chiamate.length})</h4>`;
-    h += st.chiamate.length ? st.chiamate.map(rigaCall).join("") : '<div class="small">Nessuna chiamata in attesa.</div>';
-    h += `<h4>📨 Richieste (${st.richieste.length})</h4>`;
-    h += st.richieste.length ? st.richieste.map(rigaRich).join("") : '<div class="small">Nessuna richiesta in sospeso.</div>';
-    h += `<h4>💬 Comunicazioni</h4><div id="opChat">` +
-      (st.chat.length ? st.chat.map(c=>`<div class="${c.da==="IA"?"ia":c.da==="TU"?"tu":"sys"}"><b>${c.da==="IA"?"🤖 IA":c.da==="TU"?"👤 TU":"·"}</b> <span class="small">${hhmm(c.t)}</span> ${c.txt}</div>`).join("") : '<div class="small">Nessun messaggio.</div>') + `</div>`;
-    h += `<div style="display:flex;gap:4px;margin-top:4px"><input id="opInput" style="flex:1;font:inherit" maxlength="140" placeholder="Scrivi al collega…" onkeydown="if(event.key==='Enter')COEUDOP.invia()"><button class="lstBtn small primary" onclick="COEUDOP.invia()">Invia</button></div>`;
-    h += `<div style="display:flex;gap:4px;margin-top:4px"><button class="lstBtn small" onclick="COEUDOP.preset('Come va?')">Come va?</button><button class="lstBtn small" onclick="COEUDOP.preset('Prendi tu la prossima')">Prendi tu la prossima</button></div>`;
-    const s = st.stats;
-    const tot = {ass:s.IO.ass+s.IA.ass, chiuse:s.IO.chiuse+s.IA.chiuse, rinforzi:s.IO.rinforzi+s.IA.rinforzi, crit:s.IO.crit+s.IA.crit, mezziN:s.IO.mezziN+s.IA.mezziN};
-    const tIO = s.IO.chiuse ? s.IO.tempoMedio+"m" : "N/D", tIA = s.IA.chiuse ? s.IA.tempoMedio+"m" : "N/D";
-    h += `<h4>📊 Statistiche (questo turno)</h4><table class="opStat"><tr><th></th><th>👤 TU</th><th>🤖 IA</th><th>🏠 Centrale</th></tr>` +
-      `<tr><td>Missioni gestite</td><td>${s.IO.ass}</td><td>${s.IA.ass}</td><td>${tot.ass}</td></tr>` +
-      `<tr><td>Missioni concluse</td><td>${s.IO.chiuse}</td><td>${s.IA.chiuse}</td><td>${tot.chiuse}</td></tr>` +
-      `<tr><td>Tempo medio gestione</td><td>${tIO}</td><td>${tIA}</td><td>${tot.chiuse ? Math.round((s.IO.tempoMedio*s.IO.chiuse + s.IA.tempoMedio*s.IA.chiuse)/tot.chiuse)+"m" : "N/D"}</td></tr>` +
-      `<tr><td>Mezzi utilizzati</td><td>${s.IO.mezziN}</td><td>${s.IA.mezziN}</td><td>${tot.mezziN}</td></tr>` +
-      `<tr><td>Richieste di rinforzo</td><td>${s.IO.rinforzi}</td><td>${s.IA.rinforzi}</td><td>${tot.rinforzi}</td></tr>` +
-      `<tr><td>Criticità MSA</td><td>${s.IO.crit}</td><td>${s.IA.crit}</td><td>${tot.crit}</td></tr></table>`;
-    h += `<div class="small" style="margin-top:4px">Spilli con anello arancione tratteggiato = missioni del collega sulla mappa. I tag TU/IA sono su chiamate, righe e tooltip.</div>`;
-    const keepSY = box.scrollTop;
-    const oldChat = el("opChat");
-    const chatBottom = oldChat ? (oldChat.scrollHeight - oldChat.scrollTop - oldChat.clientHeight < 48) : true;
-    const keepCY = oldChat ? oldChat.scrollTop : 0;
-    box.innerHTML = h;
-    box.scrollTop = keepSY;
-    const chat = el("opChat");
-    if(chat) chat.scrollTop = chatBottom ? chat.scrollHeight : keepCY;
-    const ni = el("opInput");
-    if(ni){ ni.value = keepV; if(keepF) ni.focus(); }
-    try{ COEUSIM.dopSegnaLetti(); }catch(_){}
-    ping();
-  }
-
-  return {
-    open, close, ping, render,
-    setAssegn(v){ try{ COEUSIM.dopSetAssegnazione(v); }catch(_){} render(); },
-    setModo(v){ try{ COEUSIM.dopSetModo(v); }catch(_){} render(); },
-    trasferisci(id, to){ try{ COEUSIM.dopTrasferisci(id, to); }catch(_){} render(); },
-    passaCall(id, to){ try{ COEUSIM.dopPassaCall(id, to); }catch(_){} render(); },
-    richiesta(id, ok){ try{ COEUSIM.dopRispondiRichiesta(id, !!ok); }catch(_){} render(); },
-    prossima(){ try{ COEUSIM.dopForzaProssima(); }catch(_){} render(); },
-    invia(){
-      const i = el("opInput"); if(!i) return;
-      try{ COEUSIM.dopInvia(i.value); }catch(_){}
-      render();
-      const ni = el("opInput"); if(ni) ni.focus();
-    },
-    preset(t){ try{ COEUSIM.dopInvia(t); }catch(_){} render(); },
   };
 })();
 
