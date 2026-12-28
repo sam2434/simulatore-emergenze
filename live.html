@@ -528,6 +528,7 @@ footer{ color:var(--mut); font-size:12px; text-align:center; padding:20px; }
   function gruppoTop(tip, numPaz){
     var n = String(tip || "").toLowerCase();
     var np = +numPaz || 0;
+    if(/medico acuto/.test(n)) return TOP11[0]; // incarichi manuali MEDICO ACUTO: contano come Malori
     if(np >= 10) return TOP11[9];
     if(np >= 5) return TOP11[10];
     if(/incendio|incendi|fuoco|fiamme|rogo|esplosione|esplode|brucia|ustione/.test(n)) return TOP11[2];
